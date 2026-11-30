@@ -24,6 +24,7 @@
       ><input
         class="ap-input"
         type="search"
+        [attr.maxlength]="kind() === 'productos' ? 120 : null"
         placeholder="Buscar en el listado"
         [value]="search()"
         (input)="filter('search', $event)"
@@ -66,13 +67,13 @@
       (deactivate)="askDeactivate($event)"
     />
     <div class="ap-pager">
-      <button class="ap-button" [disabled]="page() === 0" (click)="page.set(page() - 1)">
+      <button class="ap-button" [disabled]="page() === 0" (click)="changePage(page() - 1)">
         Anterior</button
-      ><span>Página {{ page() + 1 }} · {{ filtered().length }} resultados</span
+      ><span>Página {{ page() + 1 }} · {{ total() }} resultados</span
       ><button
         class="ap-button"
-        [disabled]="(page() + 1) * 20 >= filtered().length"
-        (click)="page.set(page() + 1)"
+        [disabled]="(page() + 1) * 20 >= total()"
+        (click)="changePage(page() + 1)"
       >
         Siguiente
       </button>

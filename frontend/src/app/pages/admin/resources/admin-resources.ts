@@ -19,7 +19,7 @@ import {
   ValidatorFn,
   Validators,
 } from '@angular/forms';
-import { tap } from 'rxjs';
+import { tap, map, Subject, debounceTime } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ROLES } from '../../../core/auth/auth.models';
 import { AdminApi, Page, Resource, Row } from '../shared/admin-api';
@@ -114,6 +114,8 @@ export class AdminResources {
   readonly status = signal('');
   readonly role = signal('');
   readonly page = signal(0);
+  readonly totalProducts = signal(0);
+  private readonly searchChanges = new Subject<void>();
   readonly notice = signal('');
   readonly editingId = signal<number | undefined>(undefined);
   readonly selected = signal<Row | null>(null);
@@ -192,8 +194,16 @@ export class AdminResources {
       );
     }),
   );
-  readonly visible = computed(() => this.filtered().slice(this.page() * 20, this.page() * 20 + 20));
+  readonly visible = computed(() =>
+    this.kind() === 'productos'
+      ? (this.records.data() ?? [])
+      : this.filtered().slice(this.page() * 20, this.page() * 20 + 20),
+  );
+  readonly total = computed(() =>
+    this.kind() === 'productos' ? this.totalProducts() : this.filtered().length,
+  );
   constructor() {
+    this.searchChanges.pipe(debounceTime(250), takeUntilDestroyed()).subscribe(() => this.load());
     this.route.data.pipe(takeUntilDestroyed()).subscribe((data) => {
       this.mutation.clear();
       this.kind.set(data['resource'] as Resource);
@@ -212,11 +222,38 @@ export class AdminResources {
   }
   load(): void {
     this.page.set(0);
-    this.records.load(this.api.list(this.kind()));
+    this.changePage(0);
+  }
+  changePage(page: number): void {
+    this.page.set(page);
+    const resource = this.kind();
+    if (resource !== 'productos') {
+      if (page === 0) this.records.load(this.api.list(resource));
+      return;
+    }
+    this.records.load(
+      this.api
+        .productPage({
+          q: this.search().trim(),
+          activo: this.status() ? this.status() === 'activo' : null,
+          pagina: page,
+          tamanio: 20,
+        })
+        .pipe(
+          map((result) => {
+            this.totalProducts.set(result.totalElements);
+            return result.content;
+          }),
+        ),
+    );
   }
   filter(key: 'search' | 'status' | 'role', event: Event): void {
     this[key].set((event.target as HTMLInputElement).value);
     this.page.set(0);
+    if (this.kind() === 'productos') {
+      this.records.clear();
+      key === 'search' ? this.searchChanges.next() : this.load();
+    }
   }
   openEditor(row?: Row, reset = false): void {
     if (!this.canManage || (row && this.isOwn(row))) return;

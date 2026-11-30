@@ -23,6 +23,15 @@ function setup(resource: Resource) {
         },
       ]),
     ),
+    productPage: vi.fn(() =>
+      of({
+        content: [{ id: 1, sku: 'A', activo: true }],
+        totalElements: 1,
+        totalPages: 1,
+        number: 0,
+        size: 20,
+      }),
+    ),
     save: vi.fn(() => of({ id: 2 })),
     post: vi.fn(() => of({ id: 2, requiereCambioPassword: true, version: 4 })),
     get: vi.fn(() => of({ content: [], totalElements: 0, totalPages: 0, number: 0, size: 20 })),
@@ -50,6 +59,41 @@ function setup(resource: Resource) {
   return { fixture, component: fixture.componentInstance, api };
 }
 describe('Administrator resource forms', () => {
+  it('requests each catalog page from the server and debounces a global search', async () => {
+    vi.useFakeTimers();
+    const { component, api, fixture } = setup('productos');
+    api.productPage.mockReturnValue(
+      of({
+        content: [{ id: 10001, sku: 'SKU-10001', activo: true }],
+        totalElements: 10002,
+        totalPages: 501,
+        number: 1,
+        size: 20,
+      }),
+    );
+    component.changePage(1);
+    expect(api.productPage).toHaveBeenLastCalledWith({
+      q: '',
+      activo: null,
+      pagina: 1,
+      tamanio: 20,
+    });
+    expect(component.visible()[0]['id']).toBe(10001);
+    expect(component.total()).toBe(10002);
+    const input = fixture.nativeElement.querySelector('input[type="search"]') as HTMLInputElement;
+    input.value = 'SKU-10001';
+    input.dispatchEvent(new Event('input'));
+    const calls = api.productPage.mock.calls.length;
+    await vi.advanceTimersByTimeAsync(250);
+    expect(api.productPage.mock.calls.length).toBe(calls + 1);
+    expect(api.productPage).toHaveBeenLastCalledWith({
+      q: 'SKU-10001',
+      activo: null,
+      pagina: 0,
+      tamanio: 20,
+    });
+    vi.useRealTimers();
+  });
   beforeEach(() => {
     if (!HTMLDialogElement.prototype.showModal)
       HTMLDialogElement.prototype.showModal = function () {

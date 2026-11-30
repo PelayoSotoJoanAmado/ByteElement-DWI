@@ -51,11 +51,15 @@ describe('Administrator route protection', () => {
             list: () => of([]),
             pageRows: () => of([]),
             products: () => of([]),
+            productPage: () =>
+              of({ content: [], totalElements: 0, totalPages: 0, number: 0, size: 20 }),
             get: (path: string) =>
               of(
-                path === 'almacenes'
-                  ? []
-                  : { content: [], totalElements: 0, totalPages: 0, number: 0, size: 20 },
+                path.endsWith('/resumen')
+                  ? { activos: 0, alertas: 0 }
+                  : path === 'almacenes'
+                    ? []
+                    : { content: [], totalElements: 0, totalPages: 0, number: 0, size: 20 },
               ),
           },
         },
