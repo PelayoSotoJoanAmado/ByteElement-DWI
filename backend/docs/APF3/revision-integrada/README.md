@@ -1,5 +1,93 @@
 # Revision del flujo completo con Angular y PostgreSQL
 
+## Actualizacion de rendimiento (30/11/2026)
+
+Se verificaron consultas sobre PostgreSQL 15.18 del InsForge nuevo, con los 10002 productos
+restaurados. Esta revision de rendimiento es posterior a la aceptacion local del 16/11 descrita
+mas abajo; no implica que se repitieran sus veinte escenarios de navegador.
+
+### Cambios
+
+- Productos consulta paginas de 20 filas y busca en toda la base. Antes descargaba 10000 fichas
+  y paginaba en memoria, dejando fuera los productos posteriores al limite de esa descarga.
+- ProductPicker sustituye los selectores limitados a los primeros 300 productos. Busca por SKU,
+  marca, modelo, categoria o especificacion; espera 250 ms tras escribir y cancela consultas
+  anteriores. Conserva una seleccion externa a la pagina actual. Se usa en Existencias,
+  solicitudes de compra, movimientos, transferencias, conteos y politicas.
+  Enter dentro de la busqueda no envia el formulario de la operacion; cada selector permite
+  actualizar sus productos y el boton general actualiza los almacenes.
+- Rotacion obtiene las aperturas y movimientos de toda la pagina por lotes: cuatro consultas,
+  en lugar de dos consultas adicionales por fila. Conserva promedio ponderado por tiempo,
+  saldo inicial, orden por fecha/ID y limite final exclusivo.
+- Stock critico aplica filtros y paginacion en PostgreSQL; no carga un corte completo para
+  devolver veinte filas. Conserva estados y datos historicos del corte.
+- I07 agrega coincidencias en la base. I05/I10 filtran el corte antes de cargarlo y I05 limita
+  los movimientos a los productos/almacenes observados. No cambian sus formulas ni denominadores.
+- Solicitudes calcula las posibles duplicidades de una pagina en una sola consulta por lote,
+  conservando la ventana de siete dias de cada solicitud. Una prueba compara la lista con
+  las consultas individuales para fechas diferentes.
+- Inicio cuenta productos y alertas mediante agregados. Las alertas cubren todas las politicas
+  activas, no una muestra de las primeras tres paginas; cuentan pares producto/almacen.
+- Reposicion carga producto/almacen junto con la pagina de politicas, evitando lecturas
+  adicionales al preparar cada fila. El pool del backend reserva una conexion ociosa y admite
+  cinco como maximo por defecto, configurable mediante DB_POOL_MIN/DB_POOL_MAX.
+
+### Mediciones reales de lectura
+
+| Consulta | Antes | Despues | Consultas SQL antes -> despues |
+|---|---:|---:|---:|
+| Catalogo para mostrar una pagina | 1285 ms, 10000 filas | 290 ms, 20 filas | 1 -> 2 (incluye total) |
+| Rotacion, pagina de 20 filas | 4994 ms | 714 ms | 42 -> 4 |
+| Stock critico, pagina de 20 filas | 3494 ms | 626 ms | 2 -> 3 (ahora pagina en SQL) |
+| Solicitudes, pagina de 20 filas | 2644 ms | 497 ms | 22 -> 3 |
+
+Medicion con ConsultasVolumenReadOnlyTest y estadisticas Hibernate: llamadas a los metodos de
+servicio contra PostgreSQL remoto. No incluye serializacion HTTP ni renderizado del navegador,
+no establece un SLA y los tiempos varian con red/carga; otras repeticiones del catalogo masivo
+tardaron 6-8 segundos. La reduccion estructural es no transferir el catalogo completo y eliminar
+consultas por fila. No se crearon usuarios, productos ni movimientos en la base compartida.
+Evidencia resumida sin secretos: [rendimiento-20261130.json](evidencias/rendimiento-20261130.json).
+
+### Validacion y prueba local
+
+- 99 pruebas backend en H2: sin fallos. Incluyen busqueda mas alla de la primera pagina,
+  inactivos, caracteres literales %/_, limites de pagina, rotacion con movimientos empatados,
+  ventana de duplicidades y matriz de permisos de los tres endpoints nuevos.
+- Benchmark PostgreSQL de solo lectura: ejecutado aparte, de forma optativa. Su clase se omite
+  intencionalmente en la suite normal. No exportar TEST_DB_* a una terminal de pruebas generales
+  con la base compartida: el ejecutor usado limita la ejecucion a esa clase y pasa las variables
+  solo al proceso hijo; bootstrap esta deshabilitado.
+  Para reproducir con Python 3 y dependencias Maven ya descargadas, desde la raiz:
+  `python backend/docs/APF3/medir_consultas.py lectura`. Lee el archivo privado de conexion;
+  no imprimirlo ni pegar sus valores en comandos compartidos. El registro queda ignorado en
+  `backend/target/rendimiento/`. La prueba incluye una lectura masiva de comparacion y no
+  representa una operacion habitual del frontend.
+- 106 pruebas Angular en 14 archivos: sin fallos; build de produccion correcto. Incluyen busqueda
+  con pausa, cancelacion, seleccion fuera de pagina, Enter sin envio accidental y formularios
+  de los cinco roles.
+- Las comprobaciones se realizaron localmente antes de publicar; las credenciales reales
+  permanecen fuera del repositorio.
+
+Para comprobarlo en el equipo, reiniciar **backend y frontend** con la misma revision:
+
+1. Productos: buscar un SKU especifico y avanzar de pagina. El total debe abarcar toda la base;
+   en Network cada solicitud /productos/pagina pide tamanio=20, nunca 10000.
+2. Existencias: buscar por texto un producto lejano del catalogo, seleccionarlo y consultar su
+   almacen. Escribir otro filtro no debe reemplazar ni perder el producto ya seleccionado.
+3. Compras/Almacen/Supervisor: repetir la busqueda en sus formularios. Las operaciones nuevas
+   solo ofrecen productos activos; la consulta historica admite inactivos.
+4. Reportes: comparar SKU, almacen y periodo antes/despues. Los resultados y sus fechas deben
+   coincidir; pagina siguiente no debe repetir ni omitir filas.
+5. Inicio de Administrador: los contadores muestran agregados completos. Consulta Comercial
+   conserva sus cinco pestañas y no obtiene acceso a compras, reposicion ni indicadores.
+
+Los integrantes deben configurar sus credenciales PostgreSQL privadas usando la plantilla
+actualizada al host nuevo: [guia de inicio](../../../../GUIA-INICIO.md). No se cambia el informe
+funcional ni las formulas; registrar en Capitulo III la paginacion/busqueda, la evidencia de
+rendimiento y las condiciones de medicion. Los Word/PDF originales no se editaron.
+
+## Revision original del 16/11/2026
+
 Fecha: 16 de noviembre de 2026. Rama front, base de trabajo 4ef548c.
 Esta revision ejecuta la interfaz integrada con el backend real. Complementa las evidencias
 anteriores de backend y reemplaza el pendiente general de recorridos locales F01-F05 del

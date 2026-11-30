@@ -6,7 +6,9 @@ Para explicar las fórmulas, la medición y su relación con el informe, consult
 
 Para grabar la participación de Consulta Comercial, seguir el [guion de cinco minutos con datos de demostración comprobados](GUION-VIDEO-CONSULTA-COMERCIAL.md).
 
-Última corrección: [selectores de almacenes](frontend/docs/SELECTORES-ALMACENES.md), activos por defecto y consulta histórica opcional. 102 pruebas Angular, build y siete comprobaciones reales aprobados.
+Actualización del 30/11: [búsqueda paginada y mejoras de rendimiento](backend/docs/APF3/revision-integrada/README.md#actualizacion-de-rendimiento-30112026), verificadas contra el InsForge nuevo. 99 pruebas backend, 106 Angular y build correctos. La [guía de inicio](GUIA-INICIO.md) explica la configuración privada de cada integrante.
+
+Verificación anterior: [selectores de almacenes](frontend/docs/SELECTORES-ALMACENES.md), activos por defecto y consulta histórica opcional. 102 pruebas Angular, build y siete comprobaciones reales aprobados en esa revisión.
 
 Revisión integrada local: [flujo, base existente y resultados](backend/docs/APF3/revision-integrada/README.md).  
 94 pruebas backend por motor, 102 Angular y 20 grupos de navegador aprobados.  
