@@ -41,7 +41,7 @@ class ProductoServiceTest {
     service.desactivar(1L);
     assertFalse(producto.isActivo());
     assertEquals("P01", producto.getSku());
-    verify(repository, never()).delete(any());
+    verify(repository, never()).delete(any(Producto.class));
     verify(repository, never()).deleteById(any());
   }
 

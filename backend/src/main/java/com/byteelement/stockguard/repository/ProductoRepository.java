@@ -9,7 +9,11 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
-public interface ProductoRepository extends JpaRepository<Producto, Long> {
+public interface ProductoRepository
+    extends JpaRepository<Producto, Long>,
+        org.springframework.data.jpa.repository.JpaSpecificationExecutor<Producto> {
+  long countByActivoTrue();
+
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   @Query("select e from Producto e where e.id=:id")
   Optional<Producto> bloquear(Long id);

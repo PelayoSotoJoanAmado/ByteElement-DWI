@@ -86,4 +86,26 @@ public class ProductoService {
         .findById(id)
         .orElseThrow(() -> new NoSuchElementException("Producto no encontrado"));
   }
+
+  public long activos() {
+    return repository.countByActivoTrue();
+  }
+
+  public Page<Producto> buscar(String busqueda, Boolean activo, int pagina, int tamanio) {
+    String texto = busqueda == null ? "" : busqueda.strip().toLowerCase(Locale.ROOT);
+    String patron = "%" + texto.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+    return repository.findAll(
+        (root, query, cb) -> {
+          var filtros = new java.util.ArrayList<jakarta.persistence.criteria.Predicate>();
+          if (activo != null) filtros.add(cb.equal(root.get("activo"), activo));
+          if (!texto.isEmpty()) {
+            var campos = new java.util.ArrayList<jakarta.persistence.criteria.Predicate>();
+            for (String campo : List.of("sku", "categoria", "marca", "modelo", "especificacion"))
+              campos.add(cb.like(cb.lower(root.get(campo)), patron, '\\'));
+            filtros.add(cb.or(campos.toArray(jakarta.persistence.criteria.Predicate[]::new)));
+          }
+          return cb.and(filtros.toArray(jakarta.persistence.criteria.Predicate[]::new));
+        },
+        PageRequest.of(pagina, tamanio, Sort.by("id")));
+  }
 }
