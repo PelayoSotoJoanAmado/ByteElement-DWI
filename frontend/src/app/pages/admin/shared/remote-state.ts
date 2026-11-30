@@ -1,8 +1,10 @@
 import { DestroyRef, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Observable, Subscription, finalize, timeout } from 'rxjs';
+import { Observable, Subscription, TimeoutError, finalize, timeout } from 'rxjs';
 
 export function errorMessage(error: unknown): string {
+  if (error instanceof TimeoutError)
+    return 'La consulta tardó demasiado. Afina los filtros o vuelve a intentarlo.';
   if (error instanceof HttpErrorResponse) {
     if (error.status === 0)
       return 'No se pudo conectar con el servicio. Comprueba tu conexión e inténtalo de nuevo.';
