@@ -1,8 +1,9 @@
 # Copiar a application-local.properties (está ignorado por Git).
-# Base PostgreSQL propia o iniciada con compose.yaml.
-spring.datasource.url=jdbc:postgresql://localhost:5432/stockguard
-spring.datasource.username=stockguard
-spring.datasource.password=REEMPLAZAR
+# Base compartida del equipo, restaurada el 30/11/2026. No contiene credenciales reales.
+spring.datasource.url=jdbc:postgresql://pj9nzwme.us-east.database.insforge.app:5432/insforge?sslmode=require
+spring.datasource.username=REEMPLAZAR_USUARIO_POSTGRES
+spring.datasource.password=REEMPLAZAR_PASSWORD_POSTGRES
+# Para una base propia con compose.yaml: URL jdbc:postgresql://localhost:5432/stockguard y usuario stockguard.
 # Generar una clave aleatoria de al menos 32 bytes. Nunca compartir ni subir este archivo.
 stockguard.jwt.secret=REEMPLAZAR_CON_UNA_CLAVE_ALEATORIA_DE_32_BYTES_O_MAS
 # Solo se usan durante la primera instalacion, si la base no tiene usuarios.

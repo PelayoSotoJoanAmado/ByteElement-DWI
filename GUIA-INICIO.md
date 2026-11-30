@@ -1,7 +1,32 @@
 # Como clonar y probar StockGuard
 
 Esta es la guia de entrada para quien recibe el proyecto. Backend y frontend se ejecutan en
-dos terminales. La base es PostgreSQL; no se necesita InsForge ni activar el perfil demo.
+dos terminales. El equipo utiliza PostgreSQL en el InsForge nuevo desde el 30/11/2026.
+Tambien se puede usar una base PostgreSQL propia. No hace falta activar el perfil demo.
+
+## Conexion compartida vigente (30/11/2026)
+
+Clonar o actualizar Git comparte el codigo y la plantilla de conexion, pero no descarga los datos
+ni las credenciales privadas. Para consultar los mismos registros del equipo:
+
+1. Copiar `backend/application-local.properties.example` a `backend/application-local.properties`
+   si ese archivo aun no existe. La plantilla ya indica el host nuevo:
+   `pj9nzwme.us-east.database.insforge.app`, puerto 5432, base `insforge`, con TLS.
+2. Completar usuario y password **PostgreSQL**, obtenidos por el responsable desde Connect del
+   proyecto nuevo. No usar la API key ni la anon key como password de la base.
+3. Configurar una clave JWT privada de al menos 32 bytes. Las APIs locales independientes
+   pueden usar claves propias; las instancias de un mismo despliegue deben compartirla.
+4. Reiniciar Spring Boot y despues iniciar Angular como se indica abajo. Angular conserva su
+   proxy a Spring Boot y no lleva claves administrativas de InsForge.
+
+La base compartida ya tiene cuentas y datos restaurados. No ejecutar la carga de volumen,
+el modo demo ni restaurar otro backup sobre ella. Se conservan las contrasenas del respaldo;
+los campos bootstrap no restablecen cuentas existentes.
+
+Para probar cambios usar frontend y backend de la misma revision: el frontend nuevo consulta
+`/api/v1/productos/pagina` y necesita el backend actualizado. Si muestra 404, reiniciar tambien
+el backend. Los cambios de rendimiento se describen en
+[revision-integrada](backend/docs/APF3/revision-integrada/README.md#actualizacion-de-rendimiento-30112026).
 
 Una vez abierto, seguir [GUIA-USO-SISTEMA.md](GUIA-USO-SISTEMA.md) para conocer los módulos,
 los permisos de cada rol y los pasos de inventario, compras, conteos e indicadores.
@@ -74,8 +99,9 @@ En el equipo revisado, byteelement ya tenia seis cuentas y estaba en V7. Una cop
 correctamente a V8, conservando nombres, hashes, roles, estados y registros. La revision no
 migro la base original; el siguiente arranque habitual la actualizara si todavia sigue en V7.
 
-Si quieres que otra persona tenga tambien tus productos/movimientos, necesita un respaldo privado
-y restaurarlo en su propia base. Clonar Git no copia esos datos. No agregar dumps al repositorio.
+Para compartir productos y movimientos, cada API puede conectarse a la misma base del equipo.
+Si otra persona prefiere una base independiente con esos datos, necesita un respaldo privado
+y restaurarlo en su propia base. Clonar Git no copia datos. No agregar dumps al repositorio.
 
 ## 4. Configuracion privada del backend
 
@@ -95,7 +121,7 @@ Completar:
 
 | Propiedad | Valor que elige cada responsable |
 |---|---|
-| spring.datasource.url | jdbc:postgresql://localhost:5432/stockguard, o su host/puerto/base reales |
+| spring.datasource.url | La plantilla indica el InsForge nuevo. Para base propia: jdbc:postgresql://localhost:5432/stockguard |
 | spring.datasource.username | Usuario PostgreSQL con acceso a esa base |
 | spring.datasource.password | Password de ese usuario PostgreSQL |
 | stockguard.jwt.secret | Clave aleatoria privada de al menos 32 bytes |

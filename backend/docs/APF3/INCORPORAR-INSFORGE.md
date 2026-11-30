@@ -4,6 +4,63 @@ Guia preparada el 13 de noviembre de 2026 para realizar la conexion cuando el eq
 Esta guia no configura una cuenta ni cambia la base que usa actualmente el proyecto.
 La conexion debe probarse con las credenciales reales del proyecto elegido.
 
+## Recuperacion realizada el 30/11/2026
+
+Se restauro el respaldo `20261126_020422.sql.gz` en el proyecto nuevo
+`https://pj9nzwme.us-east.insforge.app`. Este apartado registra una comprobacion realizada;
+los apartados siguientes conservan el procedimiento general de conexion.
+
+- Se trasladaron exclusivamente las 14 tablas de StockGuard del esquema public, con sus
+  datos, identidades/secuencias, indices, restricciones y el historial Flyway. La restauracion
+  se ejecuto en una sola transaccion sobre un destino sin tablas StockGuard.
+- Se excluyeron los esquemas internos del proveedor, roles, secretos del servicio y permisos
+  originales. No se reemplazo la configuracion interna del InsForge nuevo.
+- Los conteos del destino coincidieron con los del backup: 10002 productos, 4 almacenes,
+  30003 existencias, 60009 movimientos, 10002 conteos, 309960 filas de cortes, 30008 politicas,
+  10009 solicitudes, 10001 ordenes, 8000 recepciones, 10 usuarios, 10003 eventos de usuario,
+  1 registro de control de cuentas y 9 registros Flyway.
+- Se conservaron los hashes de password, roles y estados de las cuentas del respaldo:
+  dos usuarios por cada uno de los cinco roles. El traslado no restablece passwords ni crea
+  cuentas nuevas. La recuperacion solo incluye los datos presentes en ese backup.
+- Se revocaron permisos sobre tablas y secuencias StockGuard a PUBLIC, anon y authenticated.
+  La comprobacion de permisos de lectura para anon/authenticated dio cero tablas accesibles.
+  La aplicacion accede mediante su conexion JDBC y aplica su propia autenticacion JWT/RBAC.
+- Se actualizo solamente la conexion PostgreSQL del archivo privado ignorado por Git
+  `backend/application-local.properties`, conservando su JWT y las otras configuraciones.
+  El host JDBC nuevo es `pj9nzwme.us-east.database.insforge.app`, base `insforge`, puerto 5432,
+  con TLS. Las credenciales PostgreSQL son distintas de la API key y de la anon key de InsForge.
+- Se compilo el backend con Java 21 y se probo una instancia temporal en el puerto 18081,
+  con bootstrap deshabilitado y un maximo de tres conexiones. Arrancaron Flyway, Hibernate y
+  Spring Boot; una consulta de productos sin sesion devolvio HTTP 401. No se realizo un
+  recorrido autenticado de Angular ni se repitio toda la bateria de pruebas del proyecto.
+- Evidencias y archivos privados de trabajo: `backend/target/migracion-20261130/`, ignorado
+  por Git. El respaldo completo contiene secretos del proveedor: no publicarlo ni adjuntarlo
+  al repositorio. La configuracion personal del MCP queda fuera del repositorio.
+
+### Pendiente del historial V9
+
+El backup registra `V9__optimizar_consulta_corte_stock.sql` y contiene el indice
+`ix_corte_stock_lote_id` sobre `(lote, id)`. Este checkout y origin/front solo contienen V1-V8.
+Los checksums de V1-V8 coinciden con el respaldo. El arranque probado valido los nueve registros
+y aviso que la base esta en version 9, posterior a la ultima migracion local (8); no ejecuto
+migraciones adicionales. No se borro V9, no se alteraron checksums y no se uso repair ni baseline.
+Recuperar el archivo V9 original de quien lo aplico antes de crear nuevas migraciones;
+no generar una version distinta con el mismo numero.
+
+### Para continuar trabajando
+
+1. Reiniciar la instancia habitual de Spring Boot para que lea la conexion privada nueva.
+   Si se despliega en otro equipo o servicio, actualizar alli DB_URL, DB_USER y DB_PASSWORD
+   con las credenciales nuevas; el cambio local no actualiza otros despliegues.
+2. Iniciar Angular como de costumbre. Sigue consultando Spring Boot; no necesita la API key
+   administrativa ni la anon key de InsForge para este modelo de conexion.
+3. Entrar con las credenciales que existian al hacer el backup y comprobar los flujos del equipo.
+4. Recargar el cliente/sesion de Codex para cargar la configuracion nueva del MCP. El conector
+   cargado durante esta recuperacion aun anunciaba otra URL; no se utilizo para restaurar.
+   La restauracion se hizo mediante PostgreSQL directo y la conexion nueva se verifico con la CLI.
+5. Tener en cuenta que el guion de video del 17/11 describe una fotografia anterior:
+   comprobar nuevamente sus saldos antes de reutilizarlo.
+
 ## Que cambia
 
 InsForge Cloud proporciona PostgreSQL con conexion directa. Spring Boot usa esa conexion por JDBC
