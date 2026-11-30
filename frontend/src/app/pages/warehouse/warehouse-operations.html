@@ -18,7 +18,7 @@
     [disabled]="busy() || warehouses.loading() || products.loading()"
     (click)="loadOptions()"
   >
-    Actualizar opciones
+    Actualizar almacenes
   </button>
 </header>
 <section class="ap-panel" id="warehouse-operation">
@@ -107,15 +107,7 @@
         }
       </div>
     } @else {
-      <label
-        ><span class="ap-label">Producto</span
-        ><select class="ap-select" formControlName="productoId">
-          <option value="">Selecciona un producto activo</option>
-          @for (p of activeProducts(); track p.id) {
-            <option [value]="p.id">{{ p.sku }} · {{ p.marca }} {{ p.modelo }}</option>
-          }
-        </select></label
-      >
+      <app-product-picker formControlName="productoId" />
       <label
         ><span class="ap-label">{{
           kind() === 'transferencias' ? 'Almacén de origen' : 'Almacén'

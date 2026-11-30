@@ -7,11 +7,20 @@ import { SupervisorControl } from './supervisor-control';
 import { AdminApi, Row } from '../admin/shared/admin-api';
 import { AuthService } from '../../core/auth/auth.service';
 import { Role } from '../../core/auth/auth.models';
-function setup(role: Role, control?: string) {
+function setup(role: Role, control?: string, catalog: Row[] = []) {
   const empty = { content: [], totalPages: 0, totalElements: 0, number: 0, size: 20 };
   const api = {
     get: vi.fn((path: string) => of(path === 'almacenes' ? [] : empty)),
     products: vi.fn(() => of([])),
+    productPage: vi.fn(() =>
+      of({
+        content: catalog.filter((p) => p['activo'] === true),
+        totalElements: catalog.length,
+        totalPages: 1,
+        number: 0,
+        size: 20,
+      }),
+    ),
     post: vi.fn(() => of({ id: 1, estado: 'APROBADA' } as Row)),
     put: vi.fn(() => of({ minimo: 2, maximo: 10 })),
     postRows: vi.fn(() => of([{ lote: 'known-cut', sku: 'RAM' }])),
@@ -72,7 +81,7 @@ describe('Purchase and supervision role actions (simulated API)', () => {
     },
   ];
   it('keeps inactive warehouses and products out of the purchase form even when history includes them', () => {
-    const { c, fixture } = setup('COMPRAS');
+    const { c, fixture } = setup('COMPRAS', undefined, products);
     const q = c as AdminQueries;
     q.warehouses.data.set(warehouses);
     q.products.data.set(products);
@@ -83,22 +92,26 @@ describe('Purchase and supervision role actions (simulated API)', () => {
       .querySelector('[formcontrolname="montoEstimado"]')
       .closest('form');
     const values = (key: string) =>
-      [...form.querySelectorAll(`select[formcontrolname="${key}"] option`)].map(
-        (option) => (option as HTMLOptionElement).value,
-      );
+      [
+        ...form.querySelectorAll(
+          `${key === 'productoId' ? 'app-product-picker select' : `select[formcontrolname="${key}"]`} option`,
+        ),
+      ].map((option) => (option as HTMLOptionElement).value);
     expect(values('almacenId')).toEqual(['', '1', '4']);
     expect(values('productoId')).toEqual(['', '1']);
   });
   it('offers only active records when configuring stock policies', () => {
-    const { c, fixture } = setup('SUPERVISOR', 'politicas');
+    const { c, fixture } = setup('SUPERVISOR', 'politicas', products);
     const q = c as SupervisorControl;
     q.warehouses.data.set(warehouses);
     q.products.data.set(products);
     fixture.detectChanges();
     const values = (key: string) =>
-      [...fixture.nativeElement.querySelectorAll(`select[formcontrolname="${key}"] option`)].map(
-        (option) => (option as HTMLOptionElement).value,
-      );
+      [
+        ...fixture.nativeElement.querySelectorAll(
+          `${key === 'productoId' ? 'app-product-picker select' : `select[formcontrolname="${key}"]`} option`,
+        ),
+      ].map((option) => (option as HTMLOptionElement).value);
     expect(values('almacenId')).toEqual(['', '1', '4']);
     expect(values('productoId')).toEqual(['', '1']);
   });

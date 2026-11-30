@@ -1,3 +1,4 @@
+import { ProductPicker } from '../admin/shared/product-picker';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -36,7 +37,7 @@ const COUNT_COLUMNS: Column[] = [
 ];
 @Component({
   selector: 'app-warehouse-operations',
-  imports: [ReactiveFormsModule, RouterLink, DataTable, RecordDetail],
+  imports: [ProductPicker, ReactiveFormsModule, RouterLink, DataTable, RecordDetail],
   templateUrl: './warehouse-operations.html',
   styleUrl: './warehouse.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -161,7 +162,6 @@ export class WarehouseOperations {
     this.form.updateValueAndValidity({ emitEvent: false });
   }
   loadOptions(): void {
-    if (this.kind() !== 'recepciones') this.products.load(this.api.products());
     this.warehouses.load(this.api.get<Warehouse[]>('almacenes'));
   }
   query(page = 0): void {

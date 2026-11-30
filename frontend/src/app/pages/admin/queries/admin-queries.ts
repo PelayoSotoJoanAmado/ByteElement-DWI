@@ -1,3 +1,4 @@
+import { ProductPicker } from '../shared/product-picker';
 import { landingPath } from '../../../core/auth/auth.guards';
 import {
   ChangeDetectionStrategy,
@@ -22,7 +23,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { METRICS, PurchaseTab, QUERY_COLUMNS, QUERY_TITLES, QueryKind } from './query.config';
 @Component({
   selector: 'app-admin-queries',
-  imports: [ReactiveFormsModule, RouterLink, DataTable, RecordDetail],
+  imports: [ProductPicker, ReactiveFormsModule, RouterLink, DataTable, RecordDetail],
   templateUrl: './admin-queries.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -116,8 +117,6 @@ export class AdminQueries {
   }
   loadOptions(): void {
     this.warehouses.load(this.api.get<Warehouse[]>('almacenes'));
-    if (this.kind() === 'existencias' || this.role === 'COMPRAS')
-      this.products.load(this.api.products());
   }
   setIncludeInactiveWarehouses(include: boolean): void {
     this.includeInactiveWarehouses.set(include);

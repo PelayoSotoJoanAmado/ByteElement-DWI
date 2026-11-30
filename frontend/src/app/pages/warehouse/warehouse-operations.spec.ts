@@ -21,6 +21,9 @@ describe('Warehouse selectors in operations and historical queries', () => {
         ),
       ),
       products: vi.fn(() => of([])),
+      productPage: vi.fn(() =>
+        of({ content: [], totalElements: 0, totalPages: 0, number: 0, size: 20 }),
+      ),
     };
     TestBed.configureTestingModule({
       imports: [WarehouseOperations],

@@ -1,3 +1,4 @@
+import { ProductPicker } from '../admin/shared/product-picker';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -11,7 +12,7 @@ import { RemoteState, errorMessage } from '../admin/shared/remote-state';
 import { daysBefore, periodParams, todayLima } from '../admin/shared/presentation';
 @Component({
   selector: 'app-supervisor-control',
-  imports: [ReactiveFormsModule, DataTable, RecordDetail],
+  imports: [ProductPicker, ReactiveFormsModule, DataTable, RecordDetail],
   template: `<header class="ap-page-header">
       <div>
         <h1 class="ap-title">{{ title() }}</h1>
@@ -26,19 +27,12 @@ import { daysBefore, periodParams, todayLima } from '../admin/shared/presentatio
     }
     @if (products.error() || warehouses.error()) {
       <p class="ap-notice ap-error" role="alert">{{ products.error() || warehouses.error() }}</p>
-      <button class="ap-button" (click)="loadOptions()">Reintentar opciones</button>
+      <button class="ap-button" (click)="loadOptions()">Reintentar almacenes</button>
     }
     @if (kind() === 'politicas') {
       <section class="ap-panel">
         <form [formGroup]="policy" (ngSubmit)="savePolicy()" class="ap-form-grid">
-          <label
-            >Producto<select class="ap-select" formControlName="productoId">
-              <option value="">Selecciona producto</option>
-              @for (p of activeProducts(); track p.id) {
-                <option [value]="p.id">{{ p.sku }} · {{ p.modelo }}</option>
-              }
-            </select></label
-          >
+          <app-product-picker formControlName="productoId" />
           <label
             >Almacén<select class="ap-select" formControlName="almacenId">
               <option value="">Selecciona almacén</option>
@@ -235,7 +229,6 @@ export class SupervisorControl {
   }
   loadOptions(): void {
     this.warehouses.load(this.api.get<Warehouse[]>('almacenes'));
-    if (this.kind() === 'politicas') this.products.load(this.api.products());
   }
   setIncludeInactiveWarehouses(include: boolean): void {
     this.includeInactiveWarehouses.set(include);

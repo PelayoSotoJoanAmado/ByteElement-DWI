@@ -10,7 +10,7 @@
     </p>
   </div>
   <button class="ap-button" [disabled]="warehouses.loading()" (click)="loadOptions()">
-    Actualizar opciones
+    Actualizar almacenes
   </button>
 </header>
 @if (kind() === 'compras') {
@@ -48,14 +48,7 @@
     <section class="ap-panel">
       <h2>Preparar solicitud</h2>
       <form [formGroup]="requestForm" (ngSubmit)="sendRequest()" class="ap-form-grid">
-        <label
-          >Producto<select class="ap-select" formControlName="productoId">
-            <option value="">Selecciona producto</option>
-            @for (p of activeProducts(); track p.id) {
-              <option [value]="p.id">{{ p.sku }} · {{ p.modelo }}</option>
-            }
-          </select></label
-        >
+        <app-product-picker formControlName="productoId" />
         <label
           >Almacén<select class="ap-select" formControlName="almacenId">
             <option value="">Selecciona almacén</option>
@@ -106,17 +99,11 @@
 <section class="ap-panel">
   <form [formGroup]="form" (ngSubmit)="query()" class="ap-toolbar" novalidate>
     @if (kind() === 'existencias') {
-      <label
-        ><span class="ap-label">Producto</span
-        ><select class="ap-select" formControlName="productoId">
-          <option value="">Selecciona un producto</option>
-          @for (p of products.data() ?? []; track p.id) {
-            <option [value]="p.id">
-              {{ p.sku }} · {{ p.marca }} {{ p.modelo }}{{ p.activo ? '' : ' (inactivo)' }}
-            </option>
-          }
-        </select></label
-      >
+      <app-product-picker
+        formControlName="productoId"
+        [activeOnly]="false"
+        (chosen)="products.data.set($event ? [$event] : [])"
+      />
     } @else {
       <label
         ><span class="ap-label">SKU</span
