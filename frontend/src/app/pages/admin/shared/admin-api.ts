@@ -44,6 +44,9 @@ export class AdminApi {
       ? this.get<Row[]>('productos', { pagina: 0, tamanio: 10000 })
       : this.get<Row[]>(resource);
   }
+  productPage(params: Params = {}): Observable<Page<Product>> {
+    return this.get<Page<Product>>('productos/pagina', { pagina: 0, tamanio: 20, ...params });
+  }
   products(maxPages = 3): Observable<Product[]> {
     // The API returns arrays without totals. Continue through pages up to maxPages, avoiding blocking indefinitely on large catalogs.
     return this.get<Product[]>('productos', { pagina: 0, tamanio: 100 }).pipe(
