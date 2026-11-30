@@ -116,7 +116,8 @@ public class SeguridadConfig {
                         HttpMethod.GET,
                         "/api/v1/solicitudes-compra/**",
                         "/api/v1/ordenes-compra/**",
-                        "/api/v1/reposicion")
+                        "/api/v1/reposicion",
+                        "/api/v1/reposicion/**")
                     .hasAnyRole("COMPRAS", "ALMACEN", "SUPERVISOR", "ADMINISTRADOR")
                     .requestMatchers(HttpMethod.POST, "/api/v1/auth/login")
                     .permitAll()

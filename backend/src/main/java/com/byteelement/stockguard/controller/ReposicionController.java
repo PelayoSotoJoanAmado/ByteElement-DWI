@@ -15,6 +15,11 @@ public class ReposicionController {
     servicio = s;
   }
 
+  @GetMapping("/resumen")
+  public java.util.Map<String, Long> resumen() {
+    return java.util.Map.of("alertas", servicio.alertas());
+  }
+
   @GetMapping
   public Page<Reposicion> listar(
       @RequestParam(required = false) String sku,

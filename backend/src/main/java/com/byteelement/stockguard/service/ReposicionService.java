@@ -45,7 +45,11 @@ public class ReposicionService {
     var page = PageRequest.of(pagina, tamanio);
     var lista =
         em.createQuery(
-                "select ps" + filtro + " order by ps.producto.id,ps.almacen.id",
+                "select ps"
+                    + filtro.replace(
+                        "from PoliticaStock ps",
+                        "from PoliticaStock ps join fetch ps.producto join fetch ps.almacen")
+                    + " order by ps.producto.id,ps.almacen.id",
                 PoliticaStock.class)
             .setParameter("sku", normal)
             .setParameter("a", almacenId)
@@ -64,14 +68,19 @@ public class ReposicionService {
     }
 
     Set<Long> pIds =
-        lista.stream().map(ps -> ps.getProducto().getId()).collect(java.util.stream.Collectors.toSet());
+        lista.stream()
+            .map(ps -> ps.getProducto().getId())
+            .collect(java.util.stream.Collectors.toSet());
     Set<Long> aIds =
-        lista.stream().map(ps -> ps.getAlmacen().getId()).collect(java.util.stream.Collectors.toSet());
+        lista.stream()
+            .map(ps -> ps.getAlmacen().getId())
+            .collect(java.util.stream.Collectors.toSet());
 
     Map<String, Long> stockMap = new HashMap<>();
     List<Object[]> existenciasRows =
         em.createQuery(
-                "select e.producto.id, e.almacen.id, e.cantidad from Existencia e where e.producto.id in :pIds and e.almacen.id in :aIds",
+                "select e.producto.id, e.almacen.id, e.cantidad from Existencia e where"
+                    + " e.producto.id in :pIds and e.almacen.id in :aIds",
                 Object[].class)
             .setParameter("pIds", pIds)
             .setParameter("aIds", aIds)
@@ -83,9 +92,10 @@ public class ReposicionService {
     Map<String, Long> consumoMap = new HashMap<>();
     List<Object[]> consumoRows =
         em.createQuery(
-                "select m.producto.id, m.almacen.id, coalesce(sum(m.cantidad),0) from MovimientoPersistido m where"
-                    + " m.tipo=:tipo and m.fecha>=:d and m.fecha<:h and m.producto.id in :pIds and m.almacen.id in :aIds"
-                    + " group by m.producto.id, m.almacen.id",
+                "select m.producto.id, m.almacen.id, coalesce(sum(m.cantidad),0) from"
+                    + " MovimientoPersistido m where m.tipo=:tipo and m.fecha>=:d and m.fecha<:h"
+                    + " and m.producto.id in :pIds and m.almacen.id in :aIds group by"
+                    + " m.producto.id, m.almacen.id",
                 Object[].class)
             .setParameter("tipo", TipoMovimiento.SALIDA)
             .setParameter("d", desde)
@@ -100,8 +110,10 @@ public class ReposicionService {
     Map<String, Long> pendientesMap = new HashMap<>();
     List<Object[]> pendientesRows =
         em.createQuery(
-                "select o.solicitud.producto.id, o.solicitud.almacen.id, coalesce(sum(o.solicitud.cantidad-o.cantidadRecibida),0) from OrdenCompra o where"
-                    + " o.estado=com.byteelement.stockguard.entity.EstadoOrdenCompra.EMITIDA and o.solicitud.producto.id in :pIds and o.solicitud.almacen.id in :aIds"
+                "select o.solicitud.producto.id, o.solicitud.almacen.id,"
+                    + " coalesce(sum(o.solicitud.cantidad-o.cantidadRecibida),0) from OrdenCompra o"
+                    + " where o.estado=com.byteelement.stockguard.entity.EstadoOrdenCompra.EMITIDA"
+                    + " and o.solicitud.producto.id in :pIds and o.solicitud.almacen.id in :aIds"
                     + " group by o.solicitud.producto.id, o.solicitud.almacen.id",
                 Object[].class)
             .setParameter("pIds", pIds)
@@ -112,9 +124,21 @@ public class ReposicionService {
     }
 
     return new PageImpl<>(
-        lista.stream().map(ps -> calcular(ps, stockMap, consumoMap, pendientesMap, desde, hasta)).toList(),
+        lista.stream()
+            .map(ps -> calcular(ps, stockMap, consumoMap, pendientesMap, desde, hasta))
+            .toList(),
         page,
         total);
+  }
+
+  public long alertas() {
+    return em.createQuery(
+            "select count(ps) from PoliticaStock ps left join Existencia e on"
+                + " e.producto=ps.producto and e.almacen=ps.almacen where ps.producto.activo=true"
+                + " and ps.almacen.activo=true and (coalesce(e.cantidad,0)=0 or"
+                + " coalesce(e.cantidad,0)<ps.minimo or coalesce(e.cantidad,0)>ps.maximo)",
+            Long.class)
+        .getSingleResult();
   }
 
   private Reposicion calcular(
@@ -136,7 +160,8 @@ public class ReposicionService {
             .divide(BigDecimal.valueOf(ventana), 0, RoundingMode.CEILING)
             .longValueExact();
     long punto = Math.min(ps.getMaximo(), Math.max(ps.getMinimo(), cobertura));
-    long pendientes = pendientesMap.getOrDefault(key, 0L), posicion = Math.addExact(stock, pendientes);
+    long pendientes = pendientesMap.getOrDefault(key, 0L),
+        posicion = Math.addExact(stock, pendientes);
     long sugerida = posicion <= punto ? Math.max(0, ps.getMaximo() - posicion) : 0;
     boolean urgente =
         stock == 0
