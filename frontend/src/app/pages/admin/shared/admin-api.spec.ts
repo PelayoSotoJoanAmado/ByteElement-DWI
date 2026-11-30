@@ -14,28 +14,22 @@ describe('Administrator API contracts', () => {
     http = TestBed.inject(HttpTestingController);
   });
   afterEach(() => http.verify());
-  it('reads all catalog pages without truncating at 100 products', () => {
+  it('loads a bounded page and can search beyond the first 10000 products', () => {
     let count = 0;
-    api.products().subscribe((rows) => (count = rows.length));
-    const one = http.expectOne(
-      (r) => r.url === '/api/v1/productos' && r.params.get('pagina') === '0',
-    );
-    one.flush(Array.from({ length: 100 }, (_, id) => ({ id, sku: `SKU-${id}` })));
-    http
-      .expectOne((r) => r.url === '/api/v1/productos' && r.params.get('pagina') === '1')
-      .flush([{ id: 100, sku: 'LAST' }]);
-    expect(count).toBe(101);
-  });
-  it('aggregates all Spring pages for alert counts', () => {
-    let count = 0;
-    api.pageRows('reposicion').subscribe((rows) => (count = rows.length));
-    http
-      .expectOne((r) => r.url === '/api/v1/reposicion' && r.params.get('pagina') === '0')
-      .flush({ content: [{ id: 1 }], number: 0, totalPages: 2, totalElements: 2 });
-    http
-      .expectOne((r) => r.params.get('pagina') === '1')
-      .flush({ content: [{ id: 2 }], number: 1, totalPages: 2, totalElements: 2 });
-    expect(count).toBe(2);
+    api
+      .productPage({ q: 'SKU-10001', tamanio: 20 })
+      .subscribe((page) => (count = page.content.length));
+    const req = http.expectOne((r) => r.url === '/api/v1/productos/pagina');
+    expect(req.request.params.get('q')).toBe('SKU-10001');
+    expect(req.request.params.get('tamanio')).toBe('20');
+    req.flush({
+      content: [{ id: 10001, sku: 'SKU-10001' }],
+      totalElements: 1,
+      totalPages: 1,
+      number: 0,
+      size: 20,
+    });
+    expect(count).toBe(1);
   });
   it('uses POST, PUT and PATCH for supported catalog operations', () => {
     api.save('productos', { sku: 'A' }).subscribe();

@@ -69,7 +69,7 @@
             ? 'Cargando almacenes…'
             : counts[2].error()
               ? 'No se pudieron consultar los almacenes.'
-              : counts[2].data()?.length === 0
+              : counts[2].data() === 0
                 ? 'Aún no hay almacenes registrados.'
                 : 'Selecciona un producto y un almacén en Existencias para ver su stock.'
         }}
@@ -100,4 +100,7 @@
   </p>
 }
 
-<p class="ap-help">Las alertas de reposición consideran los productos y almacenes con políticas de stock configuradas.</p>
+<p class="ap-help">
+  Las alertas de reposición consideran los productos y almacenes con políticas de stock
+  configuradas.
+</p>

@@ -14,27 +14,31 @@ import { Icon, IconName } from '../../../shared/icon';
 export class AdminDashboard {
   private readonly api = inject(AdminApi);
   private readonly destroy = inject(DestroyRef);
-  readonly counts = [0, 1, 2, 3].map(() => new RemoteState<Row[]>(this.destroy));
+  readonly counts = [0, 1, 2, 3].map(() => new RemoteState<number>(this.destroy));
   constructor() {
     this.refresh();
   }
   refresh(): void {
-    this.counts[0].load(this.api.list('usuarios'));
-    this.counts[1].load(this.api.list('productos'));
-    this.counts[2].load(this.api.list('almacenes'));
-    this.counts[3].load(
+    this.counts[0].load(
       this.api
-        .pageRows('reposicion')
-        .pipe(map((rows) => rows.filter((row) => row['estado'] !== 'NORMAL'))),
+        .list('usuarios')
+        .pipe(map((rows) => rows.filter((row) => row['activo'] === true).length)),
+    );
+    this.counts[1].load(
+      this.api.get<{ activos: number }>('productos/resumen').pipe(map((r) => r.activos)),
+    );
+    this.counts[2].load(
+      this.api
+        .list('almacenes')
+        .pipe(map((rows) => rows.filter((row) => row['activo'] === true).length)),
+    );
+    this.counts[3].load(
+      this.api.get<{ alertas: number }>('reposicion/resumen').pipe(map((r) => r.alertas)),
     );
   }
   count(index: number): string {
     const rows = this.counts[index].data();
-    return rows === null
-      ? '—'
-      : new Intl.NumberFormat('es-PE').format(
-          index === 3 ? rows.length : rows.filter((row) => row['activo'] === true).length,
-        );
+    return rows === null ? '—' : new Intl.NumberFormat('es-PE').format(rows);
   }
 
   readonly summaries: { label: string; icon: IconName }[] = [
