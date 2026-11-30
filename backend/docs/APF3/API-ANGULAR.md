@@ -1,5 +1,26 @@
 # Contrato de API para Angular
 
+## Consultas de catalogo y resumen (30/11/2026)
+
+- `GET /productos/pagina?q=texto&activo=true&pagina=0&tamanio=20`: autorizado a los cinco
+  roles. Devuelve `Page<ProductoResponse>` con content, totalElements, totalPages, number y size.
+  q es opcional, de hasta 120 caracteres, busca sin distinguir mayusculas en SKU, categoria,
+  marca, modelo y especificacion. Los caracteres % y _ se tratan como texto literal. activo
+  puede ser true, false u omitirse. tamanio admite 1-100; el frontend utiliza 20.
+- `GET /productos/resumen`: mismos permisos de lectura de catalogo; devuelve `{activos: number}`.
+- `GET /reposicion/resumen`: ALMACEN, COMPRAS, SUPERVISOR y ADMINISTRADOR; devuelve
+  `{alertas: number}`. Cuenta politicas activas con cantidad cero, bajo el minimo o sobre el
+  maximo en toda la base, no solamente las primeras paginas de reposicion.
+
+`GET /productos` conserva su contrato anterior de arreglo por compatibilidad; no utilizarlo
+para cargar todo el catalogo en Angular. La pantalla Productos pagina y filtra en servidor.
+Los formularios usan ProductPicker: busca con una pausa de 250 ms, cancela peticiones anteriores,
+solicita hasta 20 opciones y conserva una seleccion que no pertenezca a la pagina actual.
+Enter en el campo de busqueda no envia el formulario que lo contiene. Actualizar productos
+repite la busqueda; Actualizar almacenes actualiza las ubicaciones disponibles.
+Operaciones nuevas solo ofrecen activos; Existencias tambien permite consultar productos inactivos.
+No se necesitan SDK ni claves de InsForge en Angular para estas consultas.
+
 Ampliacion vigente de autenticacion/cuentas: [cuentas/CONTRATO-FRONTEND.md](cuentas/CONTRATO-FRONTEND.md).
 Incluye modelos completos, los cinco endpoints agregados, bloqueo por password pendiente,
 revocacion y manejo de errores. Aplicar ese contrato junto con los contratos de negocio de esta pagina.
