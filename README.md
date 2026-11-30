@@ -4,6 +4,8 @@ Para clonar y arrancar por primera vez, seguir [GUIA-INICIO.md](GUIA-INICIO.md).
 Para conocer cada función y recorrer el sistema, consultar [GUIA-USO-SISTEMA.md](GUIA-USO-SISTEMA.md).  
 Para explicar las fórmulas, la medición y su relación con el informe, consultar [GUIA-INDICADORES-Y-TRAZABILIDAD.md](GUIA-INDICADORES-Y-TRAZABILIDAD.md).
 
+Para grabar la participación de Consulta Comercial, seguir el [guion de cinco minutos con datos de demostración comprobados](GUION-VIDEO-CONSULTA-COMERCIAL.md).
+
 Última corrección: [selectores de almacenes](frontend/docs/SELECTORES-ALMACENES.md), activos por defecto y consulta histórica opcional. 102 pruebas Angular, build y siete comprobaciones reales aprobados.
 
 Revisión integrada local: [flujo, base existente y resultados](backend/docs/APF3/revision-integrada/README.md).  
