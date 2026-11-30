@@ -25,6 +25,16 @@ public interface SolicitudCompraRepository extends JpaRepository<SolicitudCompra
   List<Long> similares(Long productoId, Long almacenId, Long excluir, Instant desde);
 
   @Query(
+      "select s.producto.id,s.almacen.id,s.id,s.enviadaEn from SolicitudCompra s where"
+          + " s.producto.id in :productos and s.almacen.id in :almacenes and s.enviadaEn>=:desde"
+          + " and s.duplicadaDe is null and"
+          + " (s.estado=com.byteelement.stockguard.entity.EstadoSolicitudCompra.PENDIENTE or"
+          + " (s.estado=com.byteelement.stockguard.entity.EstadoSolicitudCompra.APROBADA and not"
+          + " exists(select o.id from OrdenCompra o where o.solicitud=s))) order by s.id")
+  List<Object[]> similaresLote(
+      java.util.Set<Long> productos, java.util.Set<Long> almacenes, Instant desde);
+
+  @Query(
       """
       select s from SolicitudCompra s join fetch s.producto p join fetch s.almacen a
       where (:sku is null or p.sku=:sku) and (:almacenId is null or a.id=:almacenId)

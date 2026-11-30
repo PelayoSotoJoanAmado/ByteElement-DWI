@@ -13,6 +13,7 @@ import com.byteelement.stockguard.seguridad.*;
 import com.byteelement.stockguard.service.*;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.concurrent.*;
 import org.junit.jupiter.api.*;
@@ -416,5 +417,31 @@ class Apf3ComprasIntegrationTest {
             .sinDatos());
     login(Rol.COMPRAS);
     assertThrows(ConflictoCatalogoException.class, () -> compras.emitir(s.id()));
+  }
+
+  @Test
+  void listadoConservaSimilaresPorFilaSinAmpliarSuVentanaDeSieteDias() {
+    var vieja = crear(1, false);
+    jdbc.update(
+        "update solicitud_compra set enviada_en=? where id=?",
+        java.sql.Timestamp.from(Instant.now().minus(9, ChronoUnit.DAYS)),
+        vieja.id());
+    var reciente = crear(2, false);
+    crear(3, false);
+    var pagina =
+        compras.listarSolicitudes(
+            p.getSku(),
+            a.getId(),
+            null,
+            Instant.now().minus(10, ChronoUnit.DAYS),
+            Instant.now().plusSeconds(1),
+            0,
+            20);
+    assertEquals(3, pagina.getTotalElements());
+    for (var fila : pagina)
+      assertEquals(
+          compras.obtenerSolicitud(fila.id()).similaresAbiertas(), fila.similaresAbiertas());
+    assertFalse(compras.obtenerSolicitud(reciente.id()).similaresAbiertas().contains(vieja.id()));
+    assertTrue(compras.obtenerSolicitud(vieja.id()).similaresAbiertas().contains(reciente.id()));
   }
 }

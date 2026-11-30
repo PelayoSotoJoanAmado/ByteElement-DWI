@@ -279,15 +279,45 @@ public class ComprasService {
       int pagina,
       int tamanio) {
     Periodo.validar(desde, hasta);
-    return solicitudes
-        .buscar(
+    var paginaSolicitudes =
+        solicitudes.buscar(
             normal(sku),
             almacen,
             estado,
             desde,
             hasta,
-            PageRequest.of(pagina, tamanio, Sort.by("enviadaEn", "id").descending()))
-        .map(this::respuesta);
+            PageRequest.of(pagina, tamanio, Sort.by("enviadaEn", "id").descending()));
+    if (paginaSolicitudes.isEmpty()) return paginaSolicitudes.map(s -> respuesta(s, List.of()));
+    Set<Long> pids = new HashSet<>(), aids = new HashSet<>();
+    Instant primera =
+        paginaSolicitudes.getContent().stream()
+            .map(SolicitudCompra::getEnviadaEn)
+            .min(Instant::compareTo)
+            .orElseThrow()
+            .minus(7, ChronoUnit.DAYS);
+    for (var solicitud : paginaSolicitudes) {
+      pids.add(solicitud.getProducto().getId());
+      aids.add(solicitud.getAlmacen().getId());
+    }
+    Map<String, List<Object[]>> candidatos = new HashMap<>();
+    for (var fila : solicitudes.similaresLote(pids, aids, primera))
+      candidatos.computeIfAbsent(fila[0] + ":" + fila[1], k -> new ArrayList<>()).add(fila);
+    return paginaSolicitudes.map(
+        solicitud ->
+            respuesta(
+                solicitud,
+                candidatos
+                    .getOrDefault(
+                        solicitud.getProducto().getId() + ":" + solicitud.getAlmacen().getId(),
+                        List.of())
+                    .stream()
+                    .filter(
+                        fila ->
+                            !fila[2].equals(solicitud.getId())
+                                && !((Instant) fila[3])
+                                    .isBefore(solicitud.getEnviadaEn().minus(7, ChronoUnit.DAYS)))
+                    .map(fila -> (Long) fila[2])
+                    .toList()));
   }
 
   public Page<Orden> listarOrdenes(
@@ -326,12 +356,16 @@ public class ComprasService {
   }
 
   private Solicitud respuesta(SolicitudCompra s) {
-    var similares =
+    return respuesta(
+        s,
         solicitudes.similares(
             s.getProducto().getId(),
             s.getAlmacen().getId(),
             s.getId(),
-            s.getEnviadaEn().minus(7, ChronoUnit.DAYS));
+            s.getEnviadaEn().minus(7, ChronoUnit.DAYS)));
+  }
+
+  private Solicitud respuesta(SolicitudCompra s, List<Long> similares) {
     return new Solicitud(
         s.getId(),
         s.getProducto().getId(),
