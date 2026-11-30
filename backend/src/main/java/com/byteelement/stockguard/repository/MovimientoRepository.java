@@ -8,6 +8,21 @@ import org.springframework.data.jpa.repository.*;
 
 public interface MovimientoRepository extends JpaRepository<MovimientoPersistido, Long> {
   @Query(
+      "select m.producto.id,m.almacen.id,m.saldoResultante from MovimientoPersistido m where"
+          + " m.producto.id in :productos and m.almacen.id in :almacenes and m.fecha<:desde and not"
+          + " exists (select n.id from MovimientoPersistido n where n.producto=m.producto and"
+          + " n.almacen=m.almacen and n.fecha<:desde and (n.fecha>m.fecha or (n.fecha=m.fecha and"
+          + " n.id>m.id)))")
+  List<Object[]> aperturas(
+      java.util.Set<Long> productos, java.util.Set<Long> almacenes, Instant desde);
+
+  @Query(
+      "select m from MovimientoPersistido m where m.producto.id in :productos and m.almacen.id in"
+          + " :almacenes and m.fecha>=:desde and m.fecha<:hasta order by m.fecha,m.id")
+  List<MovimientoPersistido> periodoPares(
+      java.util.Set<Long> productos, java.util.Set<Long> almacenes, Instant desde, Instant hasta);
+
+  @Query(
       "select m from MovimientoPersistido m where m.fecha<:desde and not exists (select n.id from"
           + " MovimientoPersistido n where n.producto=m.producto and n.almacen=m.almacen and"
           + " n.fecha<:desde and (n.fecha>m.fecha or (n.fecha=m.fecha and n.id>m.id)))")
