@@ -55,6 +55,15 @@ public class ReporteService {
   // actuales.
   @Transactional
   public List<CorteStockResponse> crearCorte() {
+    return obtenerCorte(insertarCorte().lote());
+  }
+
+  @Transactional
+  public LoteCorteStockResponse crearCorteResumen() {
+    return insertarCorte();
+  }
+
+  private LoteCorteStockResponse insertarCorte() {
     // Mantener el mismo orden de bloqueo que las operaciones de inventario.
     var ps = productos.bloquearTodos();
     var as = almacenes.bloquearTodos();
@@ -65,7 +74,7 @@ public class ReporteService {
     Usuario usuario = actor.usuario();
     // Una sola inserción evita un viaje a la BD por cada par producto/almacén.
     em.flush();
-    em.createNativeQuery("""
+    int registros = em.createNativeQuery("""
         insert into corte_stock
           (lote, fecha, autor, usuario_id, producto_id, almacen_id, sku, critico, cantidad, minimo, maximo)
         select :lote, :fecha, :autor, :usuarioId, p.id, a.id, p.sku, p.critico,
@@ -81,7 +90,7 @@ public class ReporteService {
         .setParameter("autor", usuario.getUsername())
         .setParameter("usuarioId", usuario.getId())
         .executeUpdate();
-    return obtenerCorte(lote);
+    return new LoteCorteStockResponse(lote, fecha, usuario.getUsername(), registros);
   }
 
   public Page<LoteCorteStockResponse> listarLotes(String lote, int pagina, int tamanio) {
@@ -90,6 +99,10 @@ public class ReporteService {
 
   public List<CorteStockResponse> obtenerCorte(String lote) {
     return cortes.lote(lote).stream().map(CorteStockResponse::desde).toList();
+  }
+
+  public Page<CorteStockResponse> obtenerCortePaginado(String lote, int pagina, int tamanio) {
+    return cortes.paginaLote(lote, PageRequest.of(pagina, tamanio)).map(CorteStockResponse::desde);
   }
 
   private List<CorteStock> ultimoCorte(Instant hasta) {

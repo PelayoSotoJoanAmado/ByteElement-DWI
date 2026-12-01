@@ -26,6 +26,7 @@ import { AdminApi, Page, Resource, Row } from '../shared/admin-api';
 import { RemoteState } from '../shared/remote-state';
 import { Column, DataTable } from '../shared/data-table';
 import { RecordDetail } from '../shared/record-detail';
+import { DismissOnBackdrop } from '../../../shared/dismiss-on-backdrop';
 import { ROLE_LABELS, display } from '../shared/presentation';
 interface Field {
   key: string;
@@ -95,7 +96,7 @@ export const passwordBytes: ValidatorFn = (control) =>
     : null;
 @Component({
   selector: 'app-admin-resources',
-  imports: [ReactiveFormsModule, DataTable, RecordDetail],
+  imports: [ReactiveFormsModule, DataTable, RecordDetail, DismissOnBackdrop],
   templateUrl: './admin-resources.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

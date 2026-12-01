@@ -21,7 +21,13 @@ function setup(role: Role, control?: string, catalog: Row[] = []) {
         size: 20,
       }),
     ),
-    post: vi.fn(() => of({ id: 1, estado: 'APROBADA' } as Row)),
+    post: vi.fn((path: string, _body: unknown) =>
+      of(
+        path === 'cortes-stock/generar'
+          ? ({ lote: 'known-cut', registros: 45 } as Row)
+          : ({ id: 1, estado: 'APROBADA' } as Row),
+      ),
+    ),
     put: vi.fn(() => of({ minimo: 2, maximo: 10 })),
     postRows: vi.fn(() => of([{ lote: 'known-cut', sku: 'RAM' }])),
   };
@@ -259,7 +265,11 @@ describe('Purchase and supervision role actions (simulated API)', () => {
     const { c, api } = setup('SUPERVISOR', 'cortes');
     const q = c as SupervisorControl;
     q.generateCut();
-    expect(api.postRows).toHaveBeenCalledWith('cortes-stock', null);
+    expect(api.post).toHaveBeenCalledWith('cortes-stock/generar', null);
+    expect(api.get).toHaveBeenCalledWith('cortes-stock/known-cut/pagina', {
+      pagina: 0,
+      tamanio: 20,
+    });
     expect(q.cut.controls.lote.value).toBe('known-cut');
     expect(api.get).toHaveBeenLastCalledWith('cortes-stock', { lote: '', pagina: 0, tamanio: 20 });
   });
@@ -287,7 +297,10 @@ describe('Purchase and supervision role actions (simulated API)', () => {
     ) as HTMLButtonElement;
     detail.click();
     expect(q.cut.controls.lote.value).toBe('abc-123');
-    expect(api.get).toHaveBeenLastCalledWith('cortes-stock/abc-123');
+    expect(api.get).toHaveBeenLastCalledWith('cortes-stock/abc-123/pagina', {
+      pagina: 0,
+      tamanio: 20,
+    });
   });
   it('does not send a blank cut lookup', () => {
     const { c, api } = setup('SUPERVISOR', 'cortes');
@@ -301,11 +314,11 @@ describe('Purchase and supervision role actions (simulated API)', () => {
   it('prevents repeated generation and recovers history after an uncertain network result', () => {
     const { c, api } = setup('SUPERVISOR', 'cortes');
     const q = c as SupervisorControl;
-    const pending = new Subject<Row[]>();
-    api.postRows.mockReturnValue(pending as never);
+    const pending = new Subject<Row>();
+    api.post.mockReturnValue(pending as never);
     q.generateCut();
     q.generateCut();
-    expect(api.postRows).toHaveBeenCalledTimes(1);
+    expect(api.post).toHaveBeenCalledTimes(1);
     expect(q.busy()).toBe(true);
     pending.error(new HttpErrorResponse({ status: 0 }));
     expect(q.busy()).toBe(false);
@@ -316,9 +329,57 @@ describe('Purchase and supervision role actions (simulated API)', () => {
     const { c, api } = setup('ADMINISTRADOR', 'cortes');
     const q = c as SupervisorControl;
     q.generateCut();
-    expect(api.postRows).not.toHaveBeenCalled();
+    expect(api.post).not.toHaveBeenCalled();
     q.cut.controls.lote.setValue('known-cut');
     q.loadCut();
-    expect(api.get).toHaveBeenCalledWith('cortes-stock/known-cut');
+    expect(api.get).toHaveBeenCalledWith('cortes-stock/known-cut/pagina', {
+      pagina: 0,
+      tamanio: 20,
+    });
+  });
+  it('requests the next page for the loaded lot and keeps the current page after failure', () => {
+    const { c, api, fixture } = setup('SUPERVISOR', 'cortes');
+    const q = c as SupervisorControl;
+    const first = {
+      content: [{ lote: 'known-cut', sku: 'RAM' }],
+      number: 0,
+      size: 20,
+      totalElements: 45,
+      totalPages: 3,
+    };
+    api.get.mockReturnValue(of(first) as never);
+    q.cut.controls.lote.setValue('known-cut');
+    q.loadCut();
+    fixture.detectChanges();
+    q.cut.controls.lote.setValue('another-lot');
+    const pending = new Subject<typeof first>();
+    api.get.mockReturnValue(pending as never);
+    const next = fixture.nativeElement.querySelector(
+      'nav[aria-label="Páginas del corte de stock"] button:last-child',
+    ) as HTMLButtonElement;
+    next.click();
+    q.loadCutPage(1);
+    expect(api.get).toHaveBeenLastCalledWith('cortes-stock/known-cut/pagina', {
+      pagina: 1,
+      tamanio: 20,
+    });
+    expect(api.get).toHaveBeenCalledTimes(3);
+    expect(q.cutLoading()).toBe(true);
+    pending.error(new HttpErrorResponse({ status: 0 }));
+    expect(q.cutPage()).toEqual(first);
+    expect(q.cutRows()).toEqual(first.content);
+    expect(q.cutLoading()).toBe(false);
+    expect(q.error()).toContain('No se pudo conectar');
+    api.get.mockReturnValue(
+      of({ ...first, number: 1, content: [{ lote: 'known-cut', sku: 'SSD' }] }) as never,
+    );
+    q.loadCutPage(1);
+    expect(q.cutPage()?.number).toBe(1);
+    expect(q.cutRows()[0]['sku']).toBe('SSD');
+    q.selectLot({ lote: 'new-cut' });
+    expect(api.get).toHaveBeenLastCalledWith('cortes-stock/new-cut/pagina', {
+      pagina: 0,
+      tamanio: 20,
+    });
   });
 });

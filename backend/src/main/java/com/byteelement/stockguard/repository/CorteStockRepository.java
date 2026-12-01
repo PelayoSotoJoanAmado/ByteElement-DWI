@@ -9,6 +9,10 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.jpa.repository.*;
 
 public interface CorteStockRepository extends JpaRepository<CorteStock, Long> {
+  @Query(value = "select c from CorteStock c where c.lote=:lote order by c.id",
+      countQuery = "select count(c) from CorteStock c where c.lote=:lote")
+  Page<CorteStock> paginaLote(String lote, Pageable pagina);
+
   @Query(
       value = """
           select new com.byteelement.stockguard.dto.LoteCorteStockResponse(

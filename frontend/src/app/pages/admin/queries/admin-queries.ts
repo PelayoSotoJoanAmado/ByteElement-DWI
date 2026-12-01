@@ -1,4 +1,5 @@
 import { ProductPicker } from '../shared/product-picker';
+import { DismissOnBackdrop } from '../../../shared/dismiss-on-backdrop';
 import { landingPath } from '../../../core/auth/auth.guards';
 import {
   ChangeDetectionStrategy,
@@ -23,7 +24,14 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { METRICS, PurchaseTab, QUERY_COLUMNS, QUERY_TITLES, QueryKind } from './query.config';
 @Component({
   selector: 'app-admin-queries',
-  imports: [ProductPicker, ReactiveFormsModule, RouterLink, DataTable, RecordDetail],
+  imports: [
+    ProductPicker,
+    ReactiveFormsModule,
+    RouterLink,
+    DataTable,
+    RecordDetail,
+    DismissOnBackdrop,
+  ],
   templateUrl: './admin-queries.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

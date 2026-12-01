@@ -201,7 +201,7 @@
     </div>
   </form>
 </dialog>
-<dialog #detailDialog class="ap-dialog">
+<dialog #detailDialog class="ap-dialog" [appDismissOnBackdrop]="auth.user()?.rol === 'SUPERVISOR'">
   <div class="ap-dialog-header">
     <h2>Detalle de {{ singular() }}</h2>
     <button class="ap-close" aria-label="Cerrar detalle" (click)="detailDialog.close()">×</button>

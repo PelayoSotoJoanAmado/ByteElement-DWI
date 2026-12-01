@@ -1,5 +1,19 @@
 # Contrato de API para Angular
 
+## Cortes de stock paginados (01/12/2026)
+
+- `POST /cortes-stock/generar`: solo SUPERVISOR. Genera el corte y devuelve
+  `{lote, fecha, autor, registros}`; no devuelve todas las filas del inventario.
+- `GET /cortes-stock/{lote}/pagina?pagina=0&tamanio=20`: SUPERVISOR y ADMINISTRADOR.
+  Devuelve `Page<CorteStockResponse>` ordenada por ID, con `content`, `number`, `size`,
+  `totalElements` y `totalPages`. La paginacion se ejecuta en la base de datos; tamanio admite 1-100.
+- `GET /cortes-stock?lote=texto&pagina=0&tamanio=20`: mismos permisos de lectura.
+  Historial paginado de lotes con fecha, autor y cantidad de registros. El filtro lote es opcional.
+
+Angular genera mediante el endpoint de resumen y consulta el detalle en paginas de 20 registros.
+Anterior/Siguiente mantienen el lote consultado, aunque se modifique el campo de identificador.
+Los endpoints anteriores de generacion y consulta por arreglo se conservan por compatibilidad.
+
 ## Consultas de catalogo y resumen (30/11/2026)
 
 - `GET /productos/pagina?q=texto&activo=true&pagina=0&tamanio=20`: autorizado a los cinco

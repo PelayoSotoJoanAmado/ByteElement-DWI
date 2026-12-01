@@ -142,7 +142,7 @@ public class SeguridadConfig {
                         "/api/v1/conteos")
                     .hasRole("ALMACEN")
                     .requestMatchers(
-                        HttpMethod.POST, "/api/v1/conteos/*/confirmar", "/api/v1/cortes-stock")
+                        HttpMethod.POST, "/api/v1/conteos/*/confirmar", "/api/v1/cortes-stock", "/api/v1/cortes-stock/generar")
                     .hasRole("SUPERVISOR")
                     .requestMatchers(
                         HttpMethod.GET,

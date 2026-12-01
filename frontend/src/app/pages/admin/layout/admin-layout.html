@@ -1,14 +1,29 @@
-<div class="admin-layout" (keydown.escape)="menuOpen.set(false)">
+<div
+  class="admin-layout"
+  [class.supervisor-layout]="supervisor"
+  (keydown.escape)="closeMenu()"
+  (keydown)="trapNavigation($event)"
+>
   <a class="admin-skip" href="#admin-content">Saltar al contenido</a>
   @if (menuOpen()) {
     <button
       class="sidebar-overlay"
       type="button"
       aria-label="Cerrar menú"
-      (click)="menuOpen.set(false)"
+      (click)="closeMenu()"
     ></button>
   }
-  <aside class="admin-sidebar" id="admin-navigation" [class.open]="menuOpen()">
+  <aside #navigationPanel class="admin-sidebar" id="admin-navigation" [class.open]="menuOpen()">
+    @if (supervisor) {
+      <button
+        class="navigation-close"
+        type="button"
+        aria-label="Cerrar navegación"
+        (click)="closeMenu()"
+      >
+        <app-icon name="close" />
+      </button>
+    }
     <app-admin-sidebar
       [groups]="groups"
       [home]="home"
@@ -22,12 +37,13 @@
     <header class="admin-topbar">
       <div class="breadcrumb">
         <button
+          #menuTrigger
           class="menu-button"
           type="button"
           aria-controls="admin-navigation"
           [attr.aria-expanded]="menuOpen()"
           [attr.aria-label]="menuOpen() ? 'Cerrar menú' : 'Abrir menú'"
-          (click)="menuOpen.set(!menuOpen())"
+          (click)="toggleMenu()"
         >
           <app-icon [name]="menuOpen() ? 'close' : 'menu'" /></button
         ><span

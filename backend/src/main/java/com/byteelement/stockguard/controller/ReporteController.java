@@ -27,6 +27,19 @@ public class ReporteController {
     return reportes.obtenerCorte(lote);
   }
 
+  @PostMapping("/cortes-stock/generar")
+  public LoteCorteStockResponse generarCorte() {
+    return reportes.crearCorteResumen();
+  }
+
+  @GetMapping("/cortes-stock/{lote}/pagina")
+  public Page<CorteStockResponse> cortePaginado(
+      @PathVariable String lote,
+      @RequestParam(defaultValue = "0") @Min(0) int pagina,
+      @RequestParam(defaultValue = "20") @Min(1) @Max(100) int tamanio) {
+    return reportes.obtenerCortePaginado(lote, pagina, tamanio);
+  }
+
   @GetMapping("/cortes-stock")
   public Page<LoteCorteStockResponse> lotes(
       @RequestParam(defaultValue = "") @Size(max = 36) @Pattern(regexp = "[a-zA-Z0-9-]*") String lote,

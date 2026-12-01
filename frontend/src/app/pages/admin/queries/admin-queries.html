@@ -97,7 +97,15 @@
   }
 }
 <section class="ap-panel">
-  <form [formGroup]="form" (ngSubmit)="query()" class="ap-toolbar" novalidate>
+  @if (role === 'SUPERVISOR') {
+    <div class="ap-section-header">
+      <div>
+        <h2>Filtros de consulta</h2>
+        <p>Elige los criterios para revisar la información del inventario.</p>
+      </div>
+    </div>
+  }
+  <form [formGroup]="form" (ngSubmit)="query()" class="ap-toolbar ap-query-filters" novalidate>
     @if (kind() === 'existencias') {
       <app-product-picker
         formControlName="productoId"
@@ -286,7 +294,13 @@
     El reporte refleja el último corte de stock del periodo, no el saldo actual.
   </p>
 }
-<dialog #detailDialog class="ap-dialog" (cancel)="receptions.clear()">
+<dialog
+  #detailDialog
+  class="ap-dialog"
+  [appDismissOnBackdrop]="role === 'SUPERVISOR'"
+  (backdropDismiss)="closeDetail()"
+  (cancel)="receptions.clear()"
+>
   <div class="ap-dialog-header">
     <h2>Detalle de la consulta</h2>
     <button class="ap-close" aria-label="Cerrar detalle" (click)="closeDetail()">×</button>

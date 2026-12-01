@@ -138,6 +138,40 @@ class Apf2IntegrationTest {
   }
 
   @Test
+  void cortePaginadoEntregaSoloLaPaginaSolicitadaYGeneracionDevuelveResumen() throws Exception {
+    autenticar("test-SUPERVISOR", Rol.SUPERVISOR);
+    var resumen = reportes.crearCorteResumen();
+    var primero = reportes.obtenerCortePaginado(resumen.lote(), 0, 1);
+    var segundo = reportes.obtenerCortePaginado(resumen.lote(), 1, 1);
+    assertEquals(1, primero.getNumberOfElements());
+    assertEquals(resumen.registros(), primero.getTotalElements());
+    assertNotEquals(primero.getContent().getFirst().id(), segundo.getContent().getFirst().id());
+    assertTrue(primero.getContent().getFirst().id() < segundo.getContent().getFirst().id());
+    mvc.perform(get("/api/v1/cortes-stock/" + resumen.lote() + "/pagina")
+        .param("pagina", "1").param("tamanio", "1")
+        .header("Authorization", "Bearer " + token(Rol.SUPERVISOR)))
+        .andExpect(status().isOk()).andExpect(jsonPath("$.number").value(1))
+        .andExpect(jsonPath("$.content.length()").value(1))
+        .andExpect(jsonPath("$.content[0].id").value(segundo.getContent().getFirst().id()));
+    mvc.perform(get("/api/v1/cortes-stock/" + resumen.lote() + "/pagina")
+        .param("tamanio", "101").header("Authorization", "Bearer " + token(Rol.SUPERVISOR)))
+        .andExpect(status().isBadRequest());
+    mvc.perform(get("/api/v1/cortes-stock/inexistente/pagina")
+        .header("Authorization", "Bearer " + token(Rol.ADMINISTRADOR)))
+        .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(0));
+    mvc.perform(post("/api/v1/cortes-stock/generar")
+        .header("Authorization", "Bearer " + token(Rol.SUPERVISOR)))
+        .andExpect(status().isOk()).andExpect(jsonPath("$.registros").value(resumen.registros()))
+        .andExpect(jsonPath("$.lote").isString()).andExpect(jsonPath("$.content").doesNotExist());
+    mvc.perform(post("/api/v1/cortes-stock/generar")
+        .header("Authorization", "Bearer " + token(Rol.ADMINISTRADOR)))
+        .andExpect(status().isForbidden());
+    mvc.perform(get("/api/v1/cortes-stock/" + resumen.lote() + "/pagina")
+        .header("Authorization", "Bearer " + token(Rol.ALMACEN)))
+        .andExpect(status().isForbidden());
+  }
+
+  @Test
   void movimientosPersistenYAutorProvieneDeSesion() {
     var m = inventario.registrar(mov(TipoMovimiento.ENTRADA, 10, a));
     assertEquals("test-ALMACEN", m.autor());

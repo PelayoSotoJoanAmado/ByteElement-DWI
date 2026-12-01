@@ -5,9 +5,11 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   effect,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -29,6 +31,9 @@ export class AdminLayout {
   private leaving = false;
   readonly user = this.auth.user;
   readonly warehouse = this.auth.user()?.rol === 'ALMACEN';
+  readonly supervisor = this.auth.user()?.rol === 'SUPERVISOR';
+  private readonly menuTrigger = viewChild<ElementRef<HTMLButtonElement>>('menuTrigger');
+  private readonly navigationPanel = viewChild<ElementRef<HTMLElement>>('navigationPanel');
   readonly groups = navigation(this.auth.user()!.rol);
   readonly home = landingPath(this.auth.user()!.rol);
   readonly roleLabel = ROLE_LABELS[this.auth.user()!.rol].toUpperCase();
@@ -39,6 +44,12 @@ export class AdminLayout {
   readonly pageTitle = signal('Panel general');
 
   constructor() {
+    if (this.supervisor && typeof window.matchMedia === 'function') {
+      const compact = window.matchMedia('(max-width: 1050px)');
+      const closeOnResize = () => this.menuOpen.set(false);
+      compact.addEventListener('change', closeOnResize);
+      this.destroyRef.onDestroy(() => compact.removeEventListener('change', closeOnResize));
+    }
     this.updateTitle();
     this.router.events
       .pipe(
@@ -64,6 +75,38 @@ export class AdminLayout {
 
   logout(): void {
     this.endSession(false);
+  }
+  toggleMenu(): void {
+    if (this.menuOpen()) return this.closeMenu();
+    this.menuOpen.set(true);
+    if (this.supervisor)
+      requestAnimationFrame(() => {
+        if (this.menuOpen())
+          this.navigationPanel()
+            ?.nativeElement.querySelector<HTMLButtonElement>('.navigation-close')
+            ?.focus();
+      });
+  }
+  closeMenu(): void {
+    this.menuOpen.set(false);
+    this.menuTrigger()?.nativeElement.focus();
+  }
+  trapNavigation(event: KeyboardEvent): void {
+    if (!this.supervisor || !this.menuOpen() || event.key !== 'Tab') return;
+    const items = Array.from(
+      this.navigationPanel()?.nativeElement.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled])',
+      ) ?? [],
+    );
+    const first = items[0],
+      last = items.at(-1);
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last?.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first?.focus();
+    }
   }
   private endSession(expired: boolean): void {
     if (this.leaving) return;

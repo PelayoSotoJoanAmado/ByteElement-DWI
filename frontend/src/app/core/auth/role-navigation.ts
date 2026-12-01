@@ -88,6 +88,43 @@ export function navigation(role: Role): { label: string; links: AdminLink[] }[] 
       },
     ];
   if (role === 'ALMACEN') return WAREHOUSE_NAVIGATION;
+  if (role === 'SUPERVISOR')
+    return [
+      {
+        label: 'General',
+        links: [
+          { label: 'Inicio', path: home, icon: 'home' },
+          { label: TAB_LABELS['indicadores'], path: home + '/indicadores', icon: 'pie' },
+        ],
+      },
+      {
+        label: 'Inventario',
+        links: [
+          { label: TAB_LABELS['productos'], path: home + '/productos', icon: 'box' },
+          { label: TAB_LABELS['almacenes'], path: home + '/almacenes', icon: 'warehouse' },
+          { label: TAB_LABELS['existencias'], path: home + '/existencias', icon: 'layers' },
+          { label: TAB_LABELS['movimientos'], path: home + '/movimientos', icon: 'arrows' },
+        ],
+      },
+      {
+        label: 'Control de stock',
+        links: [
+          { label: TAB_LABELS['conteos'], path: home + '/conteos', icon: 'boxes' },
+          { label: TAB_LABELS['politicas'], path: home + '/politicas', icon: 'shield' },
+          { label: TAB_LABELS['cortes'], path: home + '/cortes', icon: 'layers' },
+          { label: TAB_LABELS['reportes'], path: home + '/reportes', icon: 'chart' },
+        ],
+      },
+      {
+        label: 'Compras y sistema',
+        links: [
+          { label: TAB_LABELS['reposicion'], path: home + '/reposicion', icon: 'bell' },
+          { label: TAB_LABELS['solicitudes'], path: home + '/solicitudes', icon: 'cart' },
+          { label: TAB_LABELS['ordenes'], path: home + '/ordenes', icon: 'box' },
+          { label: TAB_LABELS['estado'], path: home + '/estado', icon: 'monitor' },
+        ],
+      },
+    ];
   return [
     {
       label: 'Área de trabajo',

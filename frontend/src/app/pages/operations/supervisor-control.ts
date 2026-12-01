@@ -8,15 +8,24 @@ import { AuthService } from '../../core/auth/auth.service';
 import { AdminApi, Page, Product, Row, Warehouse } from '../admin/shared/admin-api';
 import { DataTable } from '../admin/shared/data-table';
 import { RecordDetail } from '../admin/shared/record-detail';
+import { Icon } from '../../shared/icon';
 import { RemoteState, errorMessage } from '../admin/shared/remote-state';
 import { daysBefore, periodParams, todayLima } from '../admin/shared/presentation';
 @Component({
   selector: 'app-supervisor-control',
-  imports: [ProductPicker, ReactiveFormsModule, DataTable, RecordDetail],
+  imports: [ProductPicker, ReactiveFormsModule, DataTable, RecordDetail, Icon],
   template: `<header class="ap-page-header">
       <div>
         <h1 class="ap-title">{{ title() }}</h1>
-        <p class="ap-subtitle">Control de inventario y trazabilidad.</p>
+        <p class="ap-subtitle">
+          {{
+            kind() === 'politicas'
+              ? 'Define los límites de inventario para cada producto y almacén.'
+              : kind() === 'cortes'
+                ? 'Genera una fotografía del inventario y consulta los lotes anteriores.'
+                : 'Revisa el conteo físico y compáralo con el saldo registrado.'
+          }}
+        </p>
       </div>
     </header>
     @if (error()) {
@@ -31,7 +40,13 @@ import { daysBefore, periodParams, todayLima } from '../admin/shared/presentatio
     }
     @if (kind() === 'politicas') {
       <section class="ap-panel">
-        <form [formGroup]="policy" (ngSubmit)="savePolicy()" class="ap-form-grid">
+        <div class="ap-section-header">
+          <div>
+            <h2>Configurar límites de stock</h2>
+            <p>Selecciona un producto y un almacén para consultar o guardar su política.</p>
+          </div>
+        </div>
+        <form [formGroup]="policy" (ngSubmit)="savePolicy()" class="ap-form-grid ap-policy-form">
           <app-product-picker formControlName="productoId" />
           <label
             >Almacén<select class="ap-select" formControlName="almacenId">
@@ -60,27 +75,68 @@ import { daysBefore, periodParams, todayLima } from '../admin/shared/presentatio
     }
     @if (kind() === 'cortes') {
       <section class="ap-panel ap-stock-cuts">
-        <h2>Consultar corte</h2>
-        <form [formGroup]="cut" (ngSubmit)="loadCut()" class="ap-toolbar">
-          <label>Lote<input class="ap-input" formControlName="lote" maxlength="80" /></label
-          ><button class="ap-button" [disabled]="busy()">Consultar lote</button>
+        <div class="ap-section-header">
+          <div>
+            <h2>Consultar corte</h2>
+            <p>Selecciona un lote del historial o consulta su identificador.</p>
+          </div>
           @if (supervisor) {
             <button
               class="ap-button ap-primary"
               type="button"
-              [disabled]="busy()"
+              [disabled]="busy() || cutLoading()"
               (click)="generateCut()"
             >
-              {{ busy() ? 'Procesando corte…' : 'Generar corte de stock' }}
+              <app-icon name="layers" />{{ busy() ? 'Generando…' : 'Generar corte de stock' }}
             </button>
           }
+        </div>
+        <form [formGroup]="cut" (ngSubmit)="loadCut()" class="ap-toolbar ap-stock-lookup">
+          <label>Lote<input class="ap-input" formControlName="lote" maxlength="80" /></label
+          ><button class="ap-button" [disabled]="busy() || cutLoading()">Consultar lote</button>
         </form>
+        @if (cutLoading()) {
+          <p class="ap-loading" role="status">Cargando página del corte…</p>
+        }
         @if (cutRows().length) {
           <app-data-table [rows]="cutRows()" [columns]="cutColumns" caption="Corte de stock" />
-        } @else {
-          <p class="ap-help">Selecciona un lote del historial para ver su stock o genera un corte nuevo.</p>
+        } @else if (!cutLoading()) {
+          <p class="ap-cut-empty">
+            Selecciona un lote del historial para ver su stock o genera un corte nuevo.
+          </p>
         }
-        <h2>Lotes de stock anteriores</h2>
+        @if (cutPage(); as page) {
+          <nav class="ap-pager" aria-label="Páginas del corte de stock">
+            <button
+              type="button"
+              class="ap-button"
+              [disabled]="busy() || cutLoading() || page.number === 0"
+              (click)="loadCutPage(page.number - 1)"
+            >
+              <app-icon class="ap-arrow-back" name="arrow" />Anterior
+            </button>
+            <span
+              >Página {{ page.number + 1 }} de {{ page.totalPages || 1 }} ·
+              {{ page.totalElements }} registros</span
+            >
+            <button
+              type="button"
+              class="ap-button"
+              [disabled]="busy() || cutLoading() || page.number + 1 >= page.totalPages"
+              (click)="loadCutPage(page.number + 1)"
+            >
+              Siguiente<app-icon name="arrow" />
+            </button>
+          </nav>
+        }
+      </section>
+      <section class="ap-panel ap-stock-cuts">
+        <div class="ap-section-header">
+          <div>
+            <h2>Lotes de stock anteriores</h2>
+            <p>Busca un lote y abre su detalle. El stock se carga en páginas de 20 registros.</p>
+          </div>
+        </div>
         <form [formGroup]="lotFilters" (ngSubmit)="loadLots()" class="ap-toolbar">
           <label
             >Buscar por lote<input class="ap-input" formControlName="lote" maxlength="36"
@@ -186,17 +242,19 @@ import { daysBefore, periodParams, todayLima } from '../admin/shared/presentatio
           <p class="ap-notice ap-error" role="alert">{{ counts.error() }}</p>
         }
         @if (selected(); as row) {
-          <h2>Comparación al corte</h2>
-          <app-record-detail [record]="row" />
-          @if (!row['confirmado']) {
-            <button class="ap-button ap-primary" [disabled]="busy()" (click)="confirmCount(row)">
-              Confirmar ajuste
-            </button>
-          }
-          <p class="ap-help">
-            Si hubo movimientos posteriores, el servidor rechazará el ajuste con 409. Consulta un
-            conteo nuevo; no se fuerza el anterior.
-          </p>
+          <div class="ap-comparison">
+            <h2>Comparación al corte</h2>
+            <app-record-detail [record]="row" />
+            @if (!row['confirmado']) {
+              <button class="ap-button ap-primary" [disabled]="busy()" (click)="confirmCount(row)">
+                Confirmar ajuste
+              </button>
+            }
+            <p class="ap-help">
+              Si hubo movimientos posteriores, el servidor rechazará el ajuste con 409. Consulta un
+              conteo nuevo; no se fuerza el anterior.
+            </p>
+          </div>
         }
       </section>
     }`,
@@ -224,6 +282,9 @@ export class SupervisorControl {
   );
   readonly counts = new RemoteState<Page>(this.destroy);
   readonly cutRows = signal<Row[]>([]);
+  readonly cutPage = signal<Page | null>(null);
+  readonly cutLoading = signal(false);
+  readonly loadedLot = signal('');
   readonly lots = new RemoteState<Page>(this.destroy);
   readonly lotFilters = this.fb.nonNullable.group({ lote: '' });
   readonly lotColumns = [
@@ -327,17 +388,40 @@ export class SupervisorControl {
       });
   }
   loadCut(): void {
-    if (this.busy()) return;
+    if (this.busy() || this.cutLoading()) return;
     const lote = this.cut.getRawValue().lote.trim();
     if (!lote) {
       this.error.set('Selecciona un lote del historial o escribe su identificador.');
       return;
     }
+    this.loadedLot.set(lote);
+    this.cutPage.set(null);
     this.cutRows.set([]);
-    this.run(this.api.get<Row[]>(`cortes-stock/${encodeURIComponent(lote)}`), (rows) => {
-      this.cutRows.set(rows);
-      if (!rows.length) this.notice.set('No se encontró un corte con ese lote.');
-    });
+    this.notice.set('');
+    this.loadCutPage(0);
+  }
+  loadCutPage(page: number): void {
+    if (this.busy() || this.cutLoading() || !this.loadedLot() || page < 0) return;
+    this.cutLoading.set(true);
+    this.error.set('');
+    this.api
+      .get<Page>(`cortes-stock/${encodeURIComponent(this.loadedLot())}/pagina`, {
+        pagina: page,
+        tamanio: 20,
+      })
+      .pipe(
+        timeout(30000),
+        takeUntilDestroyed(this.destroy),
+        finalize(() => this.cutLoading.set(false)),
+      )
+      .subscribe({
+        next: (result) => {
+          this.cutPage.set(result);
+          this.cutRows.set(result.content);
+          if (!result.totalElements) this.notice.set('No se encontró un corte con ese lote.');
+        },
+        error: (e) => this.error.set(errorMessage(e)),
+      });
   }
   loadLots(page = 0): void {
     const lote = this.lotFilters.getRawValue().lote.trim();
@@ -349,7 +433,7 @@ export class SupervisorControl {
     this.lots.load(this.api.get<Page>('cortes-stock', { lote, pagina: page, tamanio: 20 }));
   }
   selectLot(row: Row): void {
-    if (this.busy()) return;
+    if (this.busy() || this.cutLoading()) return;
     this.cut.controls.lote.setValue(String(row['lote']));
     this.loadCut();
   }
@@ -357,19 +441,16 @@ export class SupervisorControl {
     if (
       !this.supervisor ||
       this.busy() ||
+      this.cutLoading() ||
       !window.confirm('¿Generar una fotografía del stock actual?')
     )
       return;
     this.run(
-      this.api.postRows('cortes-stock', null),
-      (rows) => {
-        this.cutRows.set(rows);
-        this.cut.controls.lote.setValue(String(rows[0]?.['lote'] ?? ''));
-        this.notice.set(
-          rows.length
-            ? 'Corte generado y disponible en el historial.'
-            : 'No se generaron registros. Comprueba que existan productos y almacenes activos.',
-        );
+      this.api.post('cortes-stock/generar', null),
+      (summary) => {
+        this.cut.controls.lote.setValue(String(summary['lote']));
+        this.loadCut();
+        this.notice.set('Corte generado y disponible en el historial.');
         this.lotFilters.reset();
         this.loadLots();
       },

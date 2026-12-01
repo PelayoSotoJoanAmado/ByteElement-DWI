@@ -30,7 +30,7 @@ export interface Column {
         @for (row of rows(); track $index) {
           <tr>
             @for (column of columns(); track column.key) {
-              <td>
+              <td [attr.data-label]="column.label">
                 @if (column.format === 'active' || column.format === 'status') {
                   <span class="ap-badge" [class.ap-muted]="row[column.key] === false">{{
                     show(row[column.key], column.format)
@@ -41,7 +41,7 @@ export interface Column {
               </td>
             }
             @if (detail() || editable()) {
-              <td>
+              <td class="ap-table-actions" data-label="Acciones">
                 <div class="ap-row-actions">
                   @if (detail()) {
                     <button
