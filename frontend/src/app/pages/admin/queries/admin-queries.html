@@ -105,7 +105,13 @@
       </div>
     </div>
   }
-  <form [formGroup]="form" (ngSubmit)="query()" class="ap-toolbar ap-query-filters" novalidate>
+  <form
+    [formGroup]="form"
+    (ngSubmit)="query()"
+    class="ap-toolbar ap-query-filters"
+    [class.ap-stock-filters]="kind() === 'existencias'"
+    novalidate
+  >
     @if (kind() === 'existencias') {
       <app-product-picker
         formControlName="productoId"
@@ -135,14 +141,6 @@
         }
       </select></label
     >
-    <label class="ap-check">
-      <input
-        type="checkbox"
-        [checked]="includeInactiveWarehouses()"
-        (change)="setIncludeInactiveWarehouses($any($event.target).checked)"
-      />
-      Incluir inactivos
-    </label>
     @if (needsDates()) {
       <label
         ><span class="ap-label">Desde</span
@@ -153,7 +151,7 @@
       /></label>
     }
     @if (kind() === 'compras' && tab() !== 'reposicion') {
-      <label
+      <label class="ap-filter-wide"
         ><span class="ap-label">Estado</span
         ><select class="ap-select" formControlName="estado">
           <option value="">Todos los estados</option>
@@ -164,7 +162,7 @@
       >
     }
     @if (kind() === 'reportes') {
-      <label
+      <label class="ap-filter-wide"
         ><span class="ap-label">Reporte</span
         ><select class="ap-select" formControlName="tipo">
           <option value="rotacion">Rotación de inventario</option>
@@ -172,9 +170,19 @@
         </select></label
       >
     }
-    <button class="ap-button ap-primary" type="submit" [disabled]="loading()">
-      {{ loading() ? 'Consultando…' : 'Consultar' }}
-    </button>
+    <div class="ap-query-actions">
+      <label class="ap-check">
+        <input
+          type="checkbox"
+          [checked]="includeInactiveWarehouses()"
+          (change)="setIncludeInactiveWarehouses($any($event.target).checked)"
+        />
+        Incluir inactivos
+      </label>
+      <button class="ap-button ap-primary" type="submit" [disabled]="loading()">
+        {{ loading() ? 'Consultando…' : 'Consultar' }}
+      </button>
+    </div>
   </form>
   <p class="ap-help">
     {{

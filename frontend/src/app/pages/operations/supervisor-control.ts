@@ -137,7 +137,7 @@ import { daysBefore, periodParams, todayLima } from '../admin/shared/presentatio
             <p>Busca un lote y abre su detalle. El stock se carga en páginas de 20 registros.</p>
           </div>
         </div>
-        <form [formGroup]="lotFilters" (ngSubmit)="loadLots()" class="ap-toolbar">
+        <form [formGroup]="lotFilters" (ngSubmit)="loadLots()" class="ap-toolbar ap-stock-lookup">
           <label
             >Buscar por lote<input class="ap-input" formControlName="lote" maxlength="36"
           /></label>
@@ -183,7 +183,7 @@ import { daysBefore, periodParams, todayLima } from '../admin/shared/presentatio
     }
     @if (kind() === 'conteos') {
       <section class="ap-panel">
-        <form [formGroup]="filters" (ngSubmit)="loadCounts()" class="ap-toolbar">
+        <form [formGroup]="filters" (ngSubmit)="loadCounts()" class="ap-toolbar ap-query-filters">
           <label>SKU<input class="ap-input" formControlName="sku" /></label
           ><label
             >Almacén<select class="ap-select" formControlName="almacenId">
@@ -193,15 +193,7 @@ import { daysBefore, periodParams, todayLima } from '../admin/shared/presentatio
               }
             </select></label
           >
-          <label class="ap-check">
-            <input
-              type="checkbox"
-              [checked]="includeInactiveWarehouses()"
-              (change)="setIncludeInactiveWarehouses($any($event.target).checked)"
-            />
-            Incluir inactivos
-          </label>
-          <label
+          <label class="ap-filter-wide"
             >Estado<select class="ap-select" formControlName="confirmado">
               <option value="">Todos</option>
               <option value="false">Pendientes</option>
@@ -210,8 +202,19 @@ import { daysBefore, periodParams, todayLima } from '../admin/shared/presentatio
           >
           <label>Desde<input class="ap-input" type="date" formControlName="desde" /></label
           ><label
-            >Hasta (inclusive)<input class="ap-input" type="date" formControlName="hasta" /></label
-          ><button class="ap-button" [disabled]="busy()">Consultar</button>
+            >Hasta (inclusive)<input class="ap-input" type="date" formControlName="hasta"
+          /></label>
+          <div class="ap-query-actions">
+            <label class="ap-check">
+              <input
+                type="checkbox"
+                [checked]="includeInactiveWarehouses()"
+                (change)="setIncludeInactiveWarehouses($any($event.target).checked)"
+              />
+              Incluir inactivos
+            </label>
+            <button class="ap-button" [disabled]="busy()">Consultar</button>
+          </div>
         </form>
         @if (counts.data(); as page) {
           <app-data-table
