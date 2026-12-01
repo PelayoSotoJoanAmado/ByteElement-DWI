@@ -55,25 +55,37 @@ public class ReporteService {
   // actuales.
   @Transactional
   public List<CorteStockResponse> crearCorte() {
-    var ps = productos.bloquearTodos().stream().filter(Producto::isActivo).toList();
-    var as = almacenes.bloquearTodos().stream().filter(Almacen::isActivo).toList();
-    var resultado = new ArrayList<CorteStock>();
+    // Mantener el mismo orden de bloqueo que las operaciones de inventario.
+    var ps = productos.bloquearTodos();
+    var as = almacenes.bloquearTodos();
+    if (ps.stream().noneMatch(Producto::isActivo) || as.stream().noneMatch(Almacen::isActivo))
+      throw new IllegalArgumentException("Se necesita al menos un producto y un almacén activos para generar un corte.");
     String lote = UUID.randomUUID().toString();
     Instant fecha = Instant.now().truncatedTo(java.time.temporal.ChronoUnit.MICROS);
     Usuario usuario = actor.usuario();
-    Map<String, Long> saldos = new HashMap<>();
-    for (var e : existencias.findAll())
-      saldos.put(par(e.getProducto().getId(), e.getAlmacen().getId()), e.getCantidad());
-    Map<String, PoliticaStock> limites = new HashMap<>();
-    for (var politica : politicas.findAll())
-      limites.put(par(politica.getProducto().getId(), politica.getAlmacen().getId()), politica);
-    for (var p : ps)
-      for (var a : as) {
-        long saldo = saldos.getOrDefault(par(p.getId(), a.getId()), 0L);
-        var politica = limites.get(par(p.getId(), a.getId()));
-        resultado.add(new CorteStock(lote, fecha, usuario, p, a, saldo, politica));
-      }
-    return cortes.saveAllAndFlush(resultado).stream().map(CorteStockResponse::desde).toList();
+    // Una sola inserción evita un viaje a la BD por cada par producto/almacén.
+    em.flush();
+    em.createNativeQuery("""
+        insert into corte_stock
+          (lote, fecha, autor, usuario_id, producto_id, almacen_id, sku, critico, cantidad, minimo, maximo)
+        select :lote, :fecha, :autor, :usuarioId, p.id, a.id, p.sku, p.critico,
+          coalesce(e.cantidad, 0), pol.minimo, pol.maximo
+        from producto p cross join almacen a
+        left join existencia e on e.producto_id = p.id and e.almacen_id = a.id
+        left join politica_stock pol on pol.producto_id = p.id and pol.almacen_id = a.id
+        where p.activo = true and a.activo = true
+        order by p.id, a.id
+        """)
+        .setParameter("lote", lote)
+        .setParameter("fecha", fecha)
+        .setParameter("autor", usuario.getUsername())
+        .setParameter("usuarioId", usuario.getId())
+        .executeUpdate();
+    return obtenerCorte(lote);
+  }
+
+  public Page<LoteCorteStockResponse> listarLotes(String lote, int pagina, int tamanio) {
+    return cortes.listarLotes(lote.toLowerCase(Locale.ROOT), PageRequest.of(pagina, tamanio));
   }
 
   public List<CorteStockResponse> obtenerCorte(String lote) {

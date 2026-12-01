@@ -148,6 +148,7 @@ public class SeguridadConfig {
                         HttpMethod.GET,
                         "/api/v1/indicadores",
                         "/api/v1/dashboard",
+                        "/api/v1/cortes-stock",
                         "/api/v1/cortes-stock/**")
                     .hasAnyRole("SUPERVISOR", "ADMINISTRADOR")
                     .requestMatchers(HttpMethod.GET, "/api/v1/conteos", "/api/v1/conteos/**")

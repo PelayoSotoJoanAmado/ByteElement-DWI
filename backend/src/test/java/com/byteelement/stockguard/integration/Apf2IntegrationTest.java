@@ -101,6 +101,43 @@ class Apf2IntegrationTest {
   }
 
   @Test
+  void corteMasivoConservaSaldosCerosPoliticasYAutorYPermiteBuscarHistorial() throws Exception {
+    inventario.registrar(mov(TipoMovimiento.ENTRADA, 7, a));
+    autenticar("test-SUPERVISOR", Rol.SUPERVISOR);
+    var primero = reportes.crearCorte();
+    String lote = primero.getFirst().lote();
+    long pares = productos.countByActivoTrue() * almacenes.findAll().stream().filter(Almacen::isActivo).count();
+    assertEquals(pares, primero.size());
+    var saldo = primero.stream().filter(c -> c.productoId().equals(p.getId()) && c.almacenId().equals(a.getId())).findFirst().orElseThrow();
+    assertEquals(7, saldo.cantidad());
+    assertEquals(1L, saldo.minimo());
+    assertEquals(10L, saldo.maximo());
+    assertEquals(0, primero.stream().filter(c -> c.productoId().equals(p.getId()) && c.almacenId().equals(b.getId())).findFirst().orElseThrow().cantidad());
+    assertEquals(1L, jdbc.queryForObject("select count(distinct usuario_id) from corte_stock where lote=?", Long.class, lote));
+    assertEquals(primero, reportes.obtenerCorte(lote));
+    var segundo = reportes.crearCorte();
+    assertNotEquals(lote, segundo.getFirst().lote());
+    mvc.perform(get("/api/v1/cortes-stock").param("lote", lote.substring(0, 18)).param("tamanio", "1")
+        .header("Authorization", "Bearer " + token(Rol.SUPERVISOR)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.totalElements").value(1))
+        .andExpect(jsonPath("$.content[0].lote").value(lote))
+        .andExpect(jsonPath("$.content[0].autor").value("test-SUPERVISOR"))
+        .andExpect(jsonPath("$.content[0].registros").value(pares));
+    mvc.perform(get("/api/v1/cortes-stock").param("tamanio", "1")
+        .header("Authorization", "Bearer " + token(Rol.ADMINISTRADOR)))
+        .andExpect(status().isOk()).andExpect(jsonPath("$.content.length()").value(1));
+    mvc.perform(get("/api/v1/cortes-stock").header("Authorization", "Bearer " + token(Rol.ALMACEN)))
+        .andExpect(status().isForbidden());
+    mvc.perform(get("/api/v1/cortes-stock").param("pagina", "-1")
+        .header("Authorization", "Bearer " + token(Rol.SUPERVISOR)))
+        .andExpect(status().isBadRequest());
+    mvc.perform(get("/api/v1/cortes-stock").param("lote", "sin-coincidencias")
+        .header("Authorization", "Bearer " + token(Rol.SUPERVISOR)))
+        .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(0));
+  }
+
+  @Test
   void movimientosPersistenYAutorProvieneDeSesion() {
     var m = inventario.registrar(mov(TipoMovimiento.ENTRADA, 10, a));
     assertEquals("test-ALMACEN", m.autor());

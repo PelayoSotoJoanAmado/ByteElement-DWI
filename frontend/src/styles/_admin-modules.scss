@@ -136,6 +136,18 @@
   .ap-table tbody tr:hover {
     background: #f8fcf9;
   }
+  .ap-stock-cuts {
+    h2:not(:first-child) {
+      margin-top: 28px;
+    }
+    .ap-table {
+      min-width: 740px;
+    }
+    .ap-table td {
+      overflow-wrap: normal;
+      white-space: nowrap;
+    }
+  }
   .ap-empty-cell {
     text-align: center;
     height: 190px;

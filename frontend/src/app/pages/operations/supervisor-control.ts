@@ -3,7 +3,7 @@ import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { finalize, timeout } from 'rxjs';
+import { finalize, timeout, TimeoutError } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { AdminApi, Page, Product, Row, Warehouse } from '../admin/shared/admin-api';
 import { DataTable } from '../admin/shared/data-table';
@@ -59,8 +59,8 @@ import { daysBefore, periodParams, todayLima } from '../admin/shared/presentatio
       </section>
     }
     @if (kind() === 'cortes') {
-      <section class="ap-panel">
-        <p>Consulta un lote conocido por su identificador. La API no lista todos los lotes.</p>
+      <section class="ap-panel ap-stock-cuts">
+        <h2>Consultar corte</h2>
         <form [formGroup]="cut" (ngSubmit)="loadCut()" class="ap-toolbar">
           <label>Lote<input class="ap-input" formControlName="lote" maxlength="80" /></label
           ><button class="ap-button" [disabled]="busy()">Consultar lote</button>
@@ -71,11 +71,58 @@ import { daysBefore, periodParams, todayLima } from '../admin/shared/presentatio
               [disabled]="busy()"
               (click)="generateCut()"
             >
-              Generar corte de stock
+              {{ busy() ? 'Procesando corte…' : 'Generar corte de stock' }}
             </button>
           }
         </form>
-        <app-data-table [rows]="cutRows()" [columns]="cutColumns" caption="Corte de stock" />
+        @if (cutRows().length) {
+          <app-data-table [rows]="cutRows()" [columns]="cutColumns" caption="Corte de stock" />
+        } @else {
+          <p class="ap-help">Selecciona un lote del historial para ver su stock o genera un corte nuevo.</p>
+        }
+        <h2>Lotes de stock anteriores</h2>
+        <form [formGroup]="lotFilters" (ngSubmit)="loadLots()" class="ap-toolbar">
+          <label
+            >Buscar por lote<input class="ap-input" formControlName="lote" maxlength="36"
+          /></label>
+          <button class="ap-button" [disabled]="lots.loading()">Buscar lotes</button>
+        </form>
+        @if (lots.loading()) {
+          <p role="status">Cargando lotes…</p>
+        }
+        @if (lots.error()) {
+          <p class="ap-notice ap-error" role="alert">{{ lots.error() }}</p>
+          <button class="ap-button" (click)="loadLots()">Reintentar historial</button>
+        }
+        @if (lots.data(); as page) {
+          <app-data-table
+            [rows]="page.content"
+            [columns]="lotColumns"
+            [detail]="true"
+            (inspect)="selectLot($event)"
+            caption="Lotes de stock anteriores"
+          />
+          <div class="ap-pager">
+            <button
+              class="ap-button"
+              [disabled]="lots.loading() || page.number === 0"
+              (click)="loadLots(page.number - 1)"
+            >
+              Anterior
+            </button>
+            <span
+              >Página {{ page.number + 1 }} · {{ page.totalElements }}
+              {{ page.totalElements === 1 ? 'lote' : 'lotes' }}</span
+            >
+            <button
+              class="ap-button"
+              [disabled]="lots.loading() || page.number + 1 >= page.totalPages"
+              (click)="loadLots(page.number + 1)"
+            >
+              Siguiente
+            </button>
+          </div>
+        }
       </section>
     }
     @if (kind() === 'conteos') {
@@ -177,6 +224,14 @@ export class SupervisorControl {
   );
   readonly counts = new RemoteState<Page>(this.destroy);
   readonly cutRows = signal<Row[]>([]);
+  readonly lots = new RemoteState<Page>(this.destroy);
+  readonly lotFilters = this.fb.nonNullable.group({ lote: '' });
+  readonly lotColumns = [
+    { key: 'lote', label: 'Lote' },
+    { key: 'fecha', label: 'Fecha', format: 'date' },
+    { key: 'autor', label: 'Generado por' },
+    { key: 'registros', label: 'Registros' },
+  ];
   readonly countColumns = [
     { key: 'id', label: 'Conteo' },
     { key: 'productoId', label: 'Producto' },
@@ -225,6 +280,7 @@ export class SupervisorControl {
         this.error.set('');
         if (this.kind() !== 'cortes') this.loadOptions();
         if (this.kind() === 'conteos') this.loadCounts();
+        if (this.kind() === 'cortes') this.loadLots();
       });
   }
   loadOptions(): void {
@@ -271,11 +327,31 @@ export class SupervisorControl {
       });
   }
   loadCut(): void {
-    if (this.cut.invalid || this.busy()) return;
-    this.run(
-      this.api.get<Row[]>(`cortes-stock/${encodeURIComponent(this.cut.getRawValue().lote.trim())}`),
-      (rows) => this.cutRows.set(rows),
-    );
+    if (this.busy()) return;
+    const lote = this.cut.getRawValue().lote.trim();
+    if (!lote) {
+      this.error.set('Selecciona un lote del historial o escribe su identificador.');
+      return;
+    }
+    this.cutRows.set([]);
+    this.run(this.api.get<Row[]>(`cortes-stock/${encodeURIComponent(lote)}`), (rows) => {
+      this.cutRows.set(rows);
+      if (!rows.length) this.notice.set('No se encontró un corte con ese lote.');
+    });
+  }
+  loadLots(page = 0): void {
+    const lote = this.lotFilters.getRawValue().lote.trim();
+    if (!/^[a-zA-Z0-9-]*$/.test(lote)) {
+      this.lots.clear();
+      this.lots.error.set('Usa letras, números y guiones para buscar el lote.');
+      return;
+    }
+    this.lots.load(this.api.get<Page>('cortes-stock', { lote, pagina: page, tamanio: 20 }));
+  }
+  selectLot(row: Row): void {
+    if (this.busy()) return;
+    this.cut.controls.lote.setValue(String(row['lote']));
+    this.loadCut();
   }
   generateCut(): void {
     if (
@@ -284,11 +360,21 @@ export class SupervisorControl {
       !window.confirm('¿Generar una fotografía del stock actual?')
     )
       return;
-    this.run(this.api.postRows('cortes-stock', null), (rows) => {
-      this.cutRows.set(rows);
-      this.cut.controls.lote.setValue(String(rows[0]?.['lote'] ?? ''));
-      this.notice.set('Corte generado. Conserva el identificador del lote.');
-    });
+    this.run(
+      this.api.postRows('cortes-stock', null),
+      (rows) => {
+        this.cutRows.set(rows);
+        this.cut.controls.lote.setValue(String(rows[0]?.['lote'] ?? ''));
+        this.notice.set(
+          rows.length
+            ? 'Corte generado y disponible en el historial.'
+            : 'No se generaron registros. Comprueba que existan productos y almacenes activos.',
+        );
+        this.lotFilters.reset();
+        this.loadLots();
+      },
+      true,
+    );
   }
   loadCounts(page = 0): void {
     if (this.busy()) return;
@@ -321,7 +407,11 @@ export class SupervisorControl {
       this.notice.set('Ajuste confirmado.');
     });
   }
-  private run<T>(request: import('rxjs').Observable<T>, success: (value: T) => void): void {
+  private run<T>(
+    request: import('rxjs').Observable<T>,
+    success: (value: T) => void,
+    generating = false,
+  ): void {
     this.busy.set(true);
     this.error.set('');
     this.notice.set('');
@@ -336,7 +426,14 @@ export class SupervisorControl {
           this.busy.set(false);
           success(value);
         },
-        error: (e) => this.error.set(errorMessage(e)),
+        error: (e) => {
+          if (generating) this.loadLots();
+          this.error.set(
+            generating && (e instanceof TimeoutError || e?.status === 0)
+              ? 'No se pudo confirmar la generación. Actualiza el historial para comprobar si el corte se guardó antes de generar otro.'
+              : errorMessage(e),
+          );
+        },
       });
   }
 }

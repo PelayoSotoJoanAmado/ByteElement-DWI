@@ -261,6 +261,56 @@ describe('Purchase and supervision role actions (simulated API)', () => {
     q.generateCut();
     expect(api.postRows).toHaveBeenCalledWith('cortes-stock', null);
     expect(q.cut.controls.lote.value).toBe('known-cut');
+    expect(api.get).toHaveBeenLastCalledWith('cortes-stock', { lote: '', pagina: 0, tamanio: 20 });
+  });
+  it('loads, searches and pages the lot history and opens the selected cut', () => {
+    const { c, api, fixture } = setup('SUPERVISOR', 'cortes');
+    const q = c as SupervisorControl;
+    expect(api.get).toHaveBeenCalledWith('cortes-stock', { lote: '', pagina: 0, tamanio: 20 });
+    q.lotFilters.controls.lote.setValue(' abc-123 ');
+    q.loadLots(1);
+    expect(api.get).toHaveBeenLastCalledWith('cortes-stock', {
+      lote: 'abc-123',
+      pagina: 1,
+      tamanio: 20,
+    });
+    q.lots.data.set({
+      content: [{ lote: 'abc-123', registros: 4 }],
+      number: 1,
+      totalElements: 21,
+      totalPages: 2,
+      size: 20,
+    });
+    fixture.detectChanges();
+    const detail = fixture.nativeElement.querySelector(
+      'button[aria-label="Ver detalle de abc-123"]',
+    ) as HTMLButtonElement;
+    detail.click();
+    expect(q.cut.controls.lote.value).toBe('abc-123');
+    expect(api.get).toHaveBeenLastCalledWith('cortes-stock/abc-123');
+  });
+  it('does not send a blank cut lookup', () => {
+    const { c, api } = setup('SUPERVISOR', 'cortes');
+    const q = c as SupervisorControl;
+    api.get.mockClear();
+    q.cut.controls.lote.setValue('   ');
+    q.loadCut();
+    expect(api.get).not.toHaveBeenCalled();
+    expect(q.error()).toContain('Selecciona un lote');
+  });
+  it('prevents repeated generation and recovers history after an uncertain network result', () => {
+    const { c, api } = setup('SUPERVISOR', 'cortes');
+    const q = c as SupervisorControl;
+    const pending = new Subject<Row[]>();
+    api.postRows.mockReturnValue(pending as never);
+    q.generateCut();
+    q.generateCut();
+    expect(api.postRows).toHaveBeenCalledTimes(1);
+    expect(q.busy()).toBe(true);
+    pending.error(new HttpErrorResponse({ status: 0 }));
+    expect(q.busy()).toBe(false);
+    expect(q.error()).toContain('comprobar si el corte se guardó');
+    expect(api.get).toHaveBeenLastCalledWith('cortes-stock', { lote: '', pagina: 0, tamanio: 20 });
   });
   it('allows administrator cut lookup but never generation', () => {
     const { c, api } = setup('ADMINISTRADOR', 'cortes');

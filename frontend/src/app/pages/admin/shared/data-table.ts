@@ -54,6 +54,7 @@ export interface Column {
                             row['username'] ??
                             row['codigo'] ??
                             row['numeroOrden'] ??
+                            row['lote'] ??
                             row['id']
                         )
                       "
