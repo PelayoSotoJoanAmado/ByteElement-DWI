@@ -1,7 +1,7 @@
 # Contrato para implementar cuentas y primer acceso en Angular
 
 Estado posterior: el contrato ya se integro en Angular y se probaron recorridos locales reales.
-Ver [revision-integrada/README.md](../revision-integrada/README.md). Este documento conserva
+Este documento conserva
 la especificacion de API/validaciones; las instrucciones de implementacion describen el trabajo realizado.
 
 Backend actualizado el 16 de noviembre de 2026. Leer antes de modificar el login o Usuarios.

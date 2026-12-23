@@ -97,7 +97,7 @@ El corte V7 tenia 11 tablas de negocio. V8 agrega evento_usuario (auditoria de c
 y control_cuentas (singleton tecnico de instalacion/bloqueo), ademas de requiere_cambio_password,
 version_sesion y version en usuario. Ahora hay 12 tablas de negocio, control_cuentas y
 flyway_schema_history: 14 tablas en total y 13 entidades JPA.
-El contrato de cuentas y las reglas de primer acceso estan en [cuentas/README.md](cuentas/README.md).
+El contrato de cuentas y las reglas de primer acceso estan en [cuentas/CONTRATO-FRONTEND.md](cuentas/CONTRATO-FRONTEND.md).
 
 ```mermaid
 erDiagram

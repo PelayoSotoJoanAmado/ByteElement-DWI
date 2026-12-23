@@ -26,7 +26,7 @@ los campos bootstrap no restablecen cuentas existentes.
 Para probar cambios usar frontend y backend de la misma revision: el frontend nuevo consulta
 `/api/v1/productos/pagina` y necesita el backend actualizado. Si muestra 404, reiniciar tambien
 el backend. Los cambios de rendimiento se describen en
-[revision-integrada](../backend/docs/APF3/revision-integrada/README.md#actualizacion-de-rendimiento-30112026).
+la documentación técnica del repositorio.
 
 Una vez abierto, seguir [GUIA-USO-SISTEMA.md](GUIA-USO-SISTEMA.md) para conocer los módulos,
 los permisos de cada rol y los pasos de inventario, compras, conteos e indicadores.
@@ -225,7 +225,7 @@ cambio voluntario. Los tokens anteriores a V8 exigen iniciar sesion de nuevo.
 
 Cada paso usa su cuenta. Administrador gestiona el sistema y no ejecuta todas las operaciones
 como superusuario. Detalle del recorrido y rechazos ya comprobados:
-[revision-integrada](../backend/docs/APF3/revision-integrada/README.md).
+[REGLAS-Y-MODELO.md](../backend/docs/APF3/REGLAS-Y-MODELO.md).
 
 ## 9. Pruebas automatizadas opcionales
 

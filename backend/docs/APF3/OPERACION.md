@@ -1,6 +1,6 @@
 # Operacion y conexion futura
 
-Vigente desde V8: [cuentas/README.md](cuentas/README.md) detalla las cinco cuentas iniciales,
+Vigente desde V8: [cuentas/CONTRATO-FRONTEND.md](cuentas/CONTRATO-FRONTEND.md) detalla el contrato de las cinco cuentas iniciales,
 los secretos necesarios, las bases existentes y la gestion posterior sin activar demo.
 
 ## Arranque local
@@ -72,7 +72,7 @@ la compartida durante la demostracion.
 ## InsForge despues
 
 La guia detallada con ejemplos de configuracion, traslado y comprobacion esta en
-[INCORPORAR-INSFORGE.md](INCORPORAR-INSFORGE.md).
+las guías de operación del repositorio.
 
 No hace falta InsForge para desarrollar. Cuando el equipo decida usarlo:
 

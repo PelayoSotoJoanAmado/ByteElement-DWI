@@ -1,5 +1,5 @@
 > Estado vigente: las cinco areas estan implementadas y se ejecutaron 20 grupos de recorridos
-> reales con backend/PostgreSQL. La matriz se conserva. Ver [revision integrada](../../backend/docs/APF3/revision-integrada/README.md).
+> reales con backend/PostgreSQL. La matriz se conserva como referencia de permisos por rol.
 > El diagnostico que sigue es historico y permite trazar los pendientes resueltos.
 
 # Roles, permisos y pendientes de integracion
@@ -7,7 +7,7 @@
 Revision del 16 de noviembre de 2026, rama front, commit observado 36791b2.
 Se revisaron rutas, guards, menus, componentes y contratos del backend. En la revision inicial
 no se modifico codigo ni se probaron las pantallas. Posteriormente se amplio el backend de cuentas:
-su validacion esta en [cuentas/VALIDACION.md](../../backend/docs/APF3/cuentas/VALIDACION.md).
+su contrato detallado esta en [CONTRATO-FRONTEND.md](../../backend/docs/APF3/cuentas/CONTRATO-FRONTEND.md).
 No se modificaron ni validaron los formularios Angular con esta ampliacion de backend.
 La presencia de una pantalla no equivale a que su flujo E2E este validado.
 
@@ -49,7 +49,7 @@ No puede administrar su propia cuenta desde Usuarios; utiliza Mi cuenta para su 
 Estas funciones de backend requieren ampliar el frontend. Contrato vigente:
 [CONTRATO-FRONTEND.md](../../backend/docs/APF3/cuentas/CONTRATO-FRONTEND.md).
 Configuracion de primera instalacion y despliegue:
-[cuentas/README.md](../../backend/docs/APF3/cuentas/README.md).
+[CONTRATO-FRONTEND.md](../../backend/docs/APF3/cuentas/CONTRATO-FRONTEND.md).
 Los textos APF3 anteriores sobre un unico administrador automatico y ausencia de edicion de usuarios
 son historicos y quedan reemplazados por esos documentos.
 

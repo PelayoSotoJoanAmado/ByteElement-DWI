@@ -213,7 +213,7 @@ El avance compartido ya tiene estas secciones. Se deben actualizar con lo implem
 Reemplazar nombres propuestos de componentes por los reales: AdminQueries presenta Indicadores;
 AdminSystem presenta Evidencias. No dejar nombres de diseño como si fueran clases implementadas.
 Actualizar ConteoDetalle por Conteo, las migraciones/tablas y las rutas reales. Consultar también
-[CAMBIOS-INFORME.md](../backend/docs/APF3/CAMBIOS-INFORME.md) y su complemento de cuentas.
+la documentación de cambios del proyecto y su complemento de cuentas.
 
 Ejemplo de redacción, ajustando período y evidencia a lo efectivamente ejecutado:
 
@@ -260,7 +260,7 @@ efecto causal a la empresa real.
 - El código implementa los seis cálculos operativos. Las reglas detalladas están en
   [REGLAS-Y-MODELO.md](../backend/docs/APF3/REGLAS-Y-MODELO.md).
 - Las pruebas de cálculo y recorridos ejecutados están en la
-  [revisión integrada](../backend/docs/APF3/revision-integrada/README.md). Consultar su versión y alcance.
+  las pruebas automatizadas de backend y frontend del repositorio.
 - El equipo debe trasladar al Word/PDF los nombres y criterios actuales, consolidar evidencias
   de la versión entregada y completar el protocolo/comparación antes-después que vaya a presentar.
 - Este documento no modifica el Word/PDF original, no ejecuta una nueva evaluación y no agrega

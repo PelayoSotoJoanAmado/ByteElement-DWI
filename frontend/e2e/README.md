@@ -66,4 +66,4 @@ password completa se prueban tambien en la suite Java. Estos 20 grupos no equiva
 cada limite posible desde navegador. No incluyen despliegue cloud ni carga de 10000 productos.
 
 Resultados reales de la revision del 16/11:
-[revision-integrada](../../backend/docs/APF3/revision-integrada/README.md).
+la documentación de la rama `front`.
