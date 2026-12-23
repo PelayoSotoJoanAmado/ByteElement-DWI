@@ -26,7 +26,7 @@ los campos bootstrap no restablecen cuentas existentes.
 Para probar cambios usar frontend y backend de la misma revision: el frontend nuevo consulta
 `/api/v1/productos/pagina` y necesita el backend actualizado. Si muestra 404, reiniciar tambien
 el backend. Los cambios de rendimiento se describen en
-[revision-integrada](backend/docs/APF3/revision-integrada/README.md#actualizacion-de-rendimiento-30112026).
+[revision-integrada](../backend/docs/APF3/revision-integrada/README.md#actualizacion-de-rendimiento-30112026).
 
 Una vez abierto, seguir [GUIA-USO-SISTEMA.md](GUIA-USO-SISTEMA.md) para conocer los módulos,
 los permisos de cada rol y los pasos de inventario, compras, conteos e indicadores.
@@ -225,7 +225,7 @@ cambio voluntario. Los tokens anteriores a V8 exigen iniciar sesion de nuevo.
 
 Cada paso usa su cuenta. Administrador gestiona el sistema y no ejecuta todas las operaciones
 como superusuario. Detalle del recorrido y rechazos ya comprobados:
-[revision-integrada](backend/docs/APF3/revision-integrada/README.md).
+[revision-integrada](../backend/docs/APF3/revision-integrada/README.md).
 
 ## 9. Pruebas automatizadas opcionales
 
@@ -245,7 +245,7 @@ npm run build
 ```
 
 Los recorridos de navegador crean registros y solo deben ejecutarse en una base aislada:
-[frontend/e2e/README.md](frontend/e2e/README.md). No son necesarios para simplemente abrir la aplicacion.
+[frontend/e2e/README.md](../frontend/e2e/README.md). No son necesarios para simplemente abrir la aplicacion.
 
 ## Problemas de arranque
 

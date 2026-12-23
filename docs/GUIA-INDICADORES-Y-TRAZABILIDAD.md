@@ -71,9 +71,9 @@ No calcular I01 como pruebas aprobadas / pruebas totales. Tener 102 pruebas Angu
 no cambia el denominador de 10 requisitos, 5 flujos u 8 reglas. Tampoco convertir los veinte grupos
 de escenarios del runner de navegador en veinte flujos críticos distintos.
 
-El script [Verificar-APF3.ps1](backend/docs/APF3/Verificar-APF3.ps1) calcula porcentajes sobre
+El script [Verificar-APF3.ps1](../backend/docs/APF3/Verificar-APF3.ps1) calcula porcentajes sobre
 sus grupos de requisitos, contratos, flujos y reglas. El campo alcance debe acompañar los resultados.
-[EvidenciaController](backend/src/main/java/com/byteelement/stockguard/controller/EvidenciaController.java)
+[EvidenciaController](../backend/src/main/java/com/byteelement/stockguard/controller/EvidenciaController.java)
 lee el reporte guardado: abrir Evidencias no ejecuta pruebas nuevas.
 
 ## 5. Fórmulas y criterios de I05–I10
@@ -154,8 +154,8 @@ error y no se interpreta como máximo cero ni como una medición completa.
 - Los porcentajes se redondean a dos decimales. No promediar sin ponderar porcentajes de grupos
   con denominadores distintos; si se consolida una tasa compatible, conservar sus conteos de origen.
 
-El cálculo está en [ReporteService](backend/src/main/java/com/byteelement/stockguard/service/ReporteService.java).
-El contrato [IndicadorResponse](backend/src/main/java/com/byteelement/stockguard/dto/IndicadorResponse.java)
+El cálculo está en [ReporteService](../backend/src/main/java/com/byteelement/stockguard/service/ReporteService.java).
+El contrato [IndicadorResponse](../backend/src/main/java/com/byteelement/stockguard/dto/IndicadorResponse.java)
 incluye código, nombre, unidad, numerador, denominador, valor, sinDatos, desde, hasta y lote cuando corresponde.
 
 ## 6. Matriz resumida indicador → software
@@ -192,7 +192,7 @@ no implica que se cuenten exactamente las mismas solicitudes, órdenes o conteos
 9. Evidencia: sumar 345600 segundos / 2 / 86400 = **2 días**, y guardar las fechas que permiten comprobarlo.
 
 Ese caso está cubierto en RF08_I06_I08_I09FiltranPeriodoYDenominador de
-[Apf3ComprasIntegrationTest](backend/src/test/java/com/byteelement/stockguard/integration/Apf3ComprasIntegrationTest.java).
+[Apf3ComprasIntegrationTest](../backend/src/test/java/com/byteelement/stockguard/integration/Apf3ComprasIntegrationTest.java).
 Las fechas conocidas se preparan solo en la base aislada de pruebas. No se alteran tiempos de
 operación para aparentar un mejor resultado.
 
@@ -213,7 +213,7 @@ El avance compartido ya tiene estas secciones. Se deben actualizar con lo implem
 Reemplazar nombres propuestos de componentes por los reales: AdminQueries presenta Indicadores;
 AdminSystem presenta Evidencias. No dejar nombres de diseño como si fueran clases implementadas.
 Actualizar ConteoDetalle por Conteo, las migraciones/tablas y las rutas reales. Consultar también
-[CAMBIOS-INFORME.md](backend/docs/APF3/CAMBIOS-INFORME.md) y su complemento de cuentas.
+[CAMBIOS-INFORME.md](../backend/docs/APF3/CAMBIOS-INFORME.md) y su complemento de cuentas.
 
 Ejemplo de redacción, ajustando período y evidencia a lo efectivamente ejecutado:
 
@@ -256,12 +256,11 @@ efecto causal a la empresa real.
 
 ## 10. Qué ya está explicado y qué debe completar el equipo
 
-- El avance ya explica las variables, fórmulas y matriz de trazabilidad en 1.6–1.8. La copia de
-  referencia está en [backend/docs/referencias](backend/docs/referencias).
+- El avance del curso detalla las variables, fórmulas y matriz de trazabilidad en las secciones 1.6–1.8.
 - El código implementa los seis cálculos operativos. Las reglas detalladas están en
-  [REGLAS-Y-MODELO.md](backend/docs/APF3/REGLAS-Y-MODELO.md).
+  [REGLAS-Y-MODELO.md](../backend/docs/APF3/REGLAS-Y-MODELO.md).
 - Las pruebas de cálculo y recorridos ejecutados están en la
-  [revisión integrada](backend/docs/APF3/revision-integrada/README.md). Consultar su versión y alcance.
+  [revisión integrada](../backend/docs/APF3/revision-integrada/README.md). Consultar su versión y alcance.
 - El equipo debe trasladar al Word/PDF los nombres y criterios actuales, consolidar evidencias
   de la versión entregada y completar el protocolo/comparación antes-después que vaya a presentar.
 - Este documento no modifica el Word/PDF original, no ejecuta una nueva evaluación y no agrega

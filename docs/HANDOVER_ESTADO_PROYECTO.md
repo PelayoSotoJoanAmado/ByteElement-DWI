@@ -1,12 +1,12 @@
 # Revision integrada local verificada - 16 de noviembre de 2026
 
-Actualizacion posterior: [selectores de almacenes](frontend/docs/SELECTORES-ALMACENES.md).
+Actualizacion posterior: [selectores de almacenes](../frontend/docs/SELECTORES-ALMACENES.md).
 Se desactivo mediante la API el almacen QA activo de byteelement, por solicitud del usuario;
 no se borro historial. Las consultas ofrecen Incluir inactivos; las operaciones solo activos.
 Validacion de este cambio: 102 pruebas Angular, build y siete comprobaciones reales de navegador.
 Los resultados de solo lectura y 97 pruebas descritos debajo corresponden al corte anterior.
 
-Estado vigente: [revision-integrada/README.md](backend/docs/APF3/revision-integrada/README.md).
+Estado vigente: [revision-integrada/README.md](../backend/docs/APF3/revision-integrada/README.md).
 Sobre la base de codigo 4ef548c, se comprobaron 94 pruebas backend en H2 y PostgreSQL,
 97 pruebas Angular, build de produccion y 20 grupos de recorridos reales en Chromium con
 Spring/PostgreSQL. F01-F05 se recorrieron localmente con casos positivos y rechazos.
@@ -34,7 +34,7 @@ Se implementaron cuentas V8 y las áreas de Compras, Supervisor y Consulta Comer
 la rama front. Pruebas Angular: 97 aprobadas; compilación de producción y TypeScript correctos.
 Backend/PostgreSQL y revisión visual bloqueados por el entorno: los doce escenarios reales de
 cuentas y F01–F05 siguen pendientes E2E. No se modificó el backend ni ninguna base de datos.
-Detalle y evidencias: [INTEGRACION-FRONT-RESULTADOS.md](frontend/docs/INTEGRACION-FRONT-RESULTADOS.md).
+Detalle y evidencias: [INTEGRACION-FRONT-RESULTADOS.md](../frontend/docs/INTEGRACION-FRONT-RESULTADOS.md).
 El usuario autorizó organizar la entrega en cuatro commits y publicarla en la rama front.
 
 Las secciones siguientes conservan el diagnóstico previo; el estado de implementación Angular
@@ -61,11 +61,11 @@ decide; Almacen recibe/mueve; Consulta comercial consulta los recursos autorizad
 - Los JWT de la version anterior requieren iniciar sesion nuevamente.
 
 Lectura para continuar:
-1. [Instalacion y operacion de cuentas](backend/docs/APF3/cuentas/README.md).
-2. [Contrato exacto Angular](backend/docs/APF3/cuentas/CONTRATO-FRONTEND.md).
-3. [Matriz de pestanas/acciones por rol](frontend/docs/ROLES-PERMISOS-Y-PENDIENTES.md).
-4. [Cambios al informe](backend/docs/APF3/cuentas/CAMBIOS-INFORME.md).
-5. [Validacion de esta ampliacion](backend/docs/APF3/cuentas/VALIDACION.md).
+1. [Instalacion y operacion de cuentas](../backend/docs/APF3/cuentas/README.md).
+2. [Contrato exacto Angular](../backend/docs/APF3/cuentas/CONTRATO-FRONTEND.md).
+3. [Matriz de pestanas/acciones por rol](../frontend/docs/ROLES-PERMISOS-Y-PENDIENTES.md).
+4. [Cambios al informe](../backend/docs/APF3/cuentas/CAMBIOS-INFORME.md).
+5. [Validacion de esta ampliacion](../backend/docs/APF3/cuentas/VALIDACION.md).
 
 Las cifras y descripciones que siguen corresponden a cortes historicos. Para cuentas prevalece
 esta seccion y la carpeta cuentas. Las mediciones de volumen del 13/11 se conservan como historial.
@@ -74,7 +74,7 @@ esta seccion y la carpeta cuentas. Las mediciones de volumen del 13/11 se conser
 
 # Estado actualizado para APF3 - 13 de noviembre de 2026
 
-La documentacion vigente esta en [backend/docs/APF3](backend/docs/APF3/README.md).
+La documentacion vigente esta en [backend/docs/APF3](../backend/docs/APF3/README.md).
 El contenido anterior, conservado debajo, describe el corte APF2 y contiene pendientes ya resueltos.
 
 ## Cambios de esta etapa
@@ -93,9 +93,9 @@ El contenido anterior, conservado debajo, describe el corte APF2 y contiene pend
 
 ## Validacion y siguientes pasos
 
-Consultar [resultado.json](backend/docs/APF3/evidencias/resultado.json) para la ultima suite,
-version, huella y matriz de permisos; [volumen.json](backend/docs/APF3/evidencias/volumen.json)
-para los seis indicadores de control; y [restauracion.json](backend/docs/APF3/evidencias/restauracion.json)
+Consultar [resultado.json](../backend/docs/APF3/evidencias/resultado.json) para la ultima suite,
+version, huella y matriz de permisos; [volumen.json](../backend/docs/APF3/evidencias/volumen.json)
+para los seis indicadores de control; y [restauracion.json](../backend/docs/APF3/evidencias/restauracion.json)
 para backups restaurados y contrastados. La validacion local usa PostgreSQL 18.1 y H2;
 el compose historico conserva PostgreSQL 16.
 
@@ -106,7 +106,7 @@ alli el volumen ni se borraron registros. Se corrigio moviendo la importacion al
 y se agrego una prueba de aislamiento del perfil prod.
 
 No se configuraron servicios cloud. La entrega APF3 se comparte en la rama prueba. La conexion a InsForge puede hacerse
-posteriormente siguiendo [OPERACION.md](backend/docs/APF3/OPERACION.md).
+posteriormente siguiendo [OPERACION.md](../backend/docs/APF3/OPERACION.md).
 
 ---
 

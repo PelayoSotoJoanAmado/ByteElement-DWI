@@ -305,11 +305,11 @@ inventario físico y se revisan indicadores con datos verificables».
 
 - [Indicadores, fórmulas y trazabilidad para el informe](GUIA-INDICADORES-Y-TRAZABILIDAD.md).
 - [Instalación y arranque](GUIA-INICIO.md).
-- [Reglas y fórmulas detalladas](backend/docs/APF3/REGLAS-Y-MODELO.md).
-- [Matriz de permisos y pestañas](frontend/docs/ROLES-PERMISOS-Y-PENDIENTES.md): la matriz sigue vigente; su diagnóstico inicial es histórico.
-- [Cuentas y credenciales iniciales](backend/docs/APF3/cuentas/README.md).
-- [Corrección de selectores e inactivos](frontend/docs/SELECTORES-ALMACENES.md).
-- [Recorridos integrados y evidencia](backend/docs/APF3/revision-integrada/README.md).
+- [Reglas y fórmulas detalladas](../backend/docs/APF3/REGLAS-Y-MODELO.md).
+- [Matriz de permisos y pestañas](../frontend/docs/ROLES-PERMISOS-Y-PENDIENTES.md): la matriz sigue vigente; su diagnóstico inicial es histórico.
+- [Cuentas y credenciales iniciales](../backend/docs/APF3/cuentas/README.md).
+- [Corrección de selectores e inactivos](../frontend/docs/SELECTORES-ALMACENES.md).
+- [Recorridos integrados y evidencia](../backend/docs/APF3/revision-integrada/README.md).
 
 Esta guía describe el uso funcional del sistema. Los contratos de programación y las evidencias
 técnicas se conservan en sus documentos; para utilizar las pantallas no es necesario conocer los endpoints.

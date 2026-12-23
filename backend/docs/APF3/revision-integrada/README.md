@@ -82,7 +82,7 @@ Para comprobarlo en el equipo, reiniciar **backend y frontend** con la misma rev
    conserva sus cinco pestañas y no obtiene acceso a compras, reposicion ni indicadores.
 
 Los integrantes deben configurar sus credenciales PostgreSQL privadas usando la plantilla
-actualizada al host nuevo: [guia de inicio](../../../../GUIA-INICIO.md). No se cambia el informe
+actualizada al host nuevo: [guia de inicio](../../../../docs/GUIA-INICIO.md). No se cambia el informe
 funcional ni las formulas; registrar en Capitulo III la paginacion/busqueda, la evidencia de
 rendimiento y las condiciones de medicion. Los Word/PDF originales no se editaron.
 

@@ -8,7 +8,7 @@ Estado vigente: cinco areas de rol y cuentas V8 integradas. [Revision local con 
 97 pruebas Angular, build y 20 grupos de navegador aprobados. Las limitaciones de las entregas
 anteriores descritas abajo son historicas. Node ya se actualizo a 26.13.1; las 97 pruebas y el build se comprobaron de nuevo.
 
-Primera instalacion del proyecto completo: [GUIA-INICIO.md](../GUIA-INICIO.md).
+Primera instalacion del proyecto completo: [GUIA-INICIO.md](../docs/GUIA-INICIO.md).
 
 Angular 22, componentes standalone, Router y SCSS. Las dependencias están fijadas en `package-lock.json`.
 

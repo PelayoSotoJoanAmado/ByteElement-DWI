@@ -190,9 +190,9 @@ operativa; el dashboard y la medición formal corresponden al recorrido de Super
 
 - [Guía general de uso](GUIA-USO-SISTEMA.md).
 - [Indicadores y trazabilidad](GUIA-INDICADORES-Y-TRAZABILIDAD.md).
-- [Pestañas autorizadas por rol](frontend/src/app/core/auth/role-navigation.ts).
-- [Columnas y reportes de la interfaz](frontend/src/app/pages/admin/queries/query.config.ts).
-- [Cálculo y clasificación de reportes](backend/src/main/java/com/byteelement/stockguard/service/ReporteService.java).
+- [Pestañas autorizadas por rol](../frontend/src/app/core/auth/role-navigation.ts).
+- [Columnas y reportes de la interfaz](../frontend/src/app/pages/admin/queries/query.config.ts).
+- [Cálculo y clasificación de reportes](../backend/src/main/java/com/byteelement/stockguard/service/ReporteService.java).
 
 Se contrastaron registros mediante consultas SELECT a la base del proyecto Web-Integrado y se
 revisaron los formularios y permisos en el código actual. No se validó una sesión del navegador
