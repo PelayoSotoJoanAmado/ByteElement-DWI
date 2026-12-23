@@ -4,6 +4,7 @@ import com.byteelement.stockguard.dto.CrearProductoRequest;
 import com.byteelement.stockguard.entity.Producto;
 import com.byteelement.stockguard.exception.SkuDuplicadoException;
 import com.byteelement.stockguard.repository.ProductoRepository;
+import java.util.List;
 import java.util.Locale;
 import java.util.NoSuchElementException;
 import org.springframework.data.domain.Page;
@@ -70,8 +71,8 @@ public class ProductoService {
     return repository.saveAndFlush(producto);
   }
 
-  public Page<Producto> listar(int pagina, int tamanio) {
-    return repository.findAll(PageRequest.of(pagina, tamanio, Sort.by("id").ascending()));
+  public List<Producto> listar(int pagina, int tamanio) {
+    return repository.listarPaginado(PageRequest.of(pagina, tamanio));
   }
 
   public Producto obtenerBloqueado(Long id) {
@@ -84,5 +85,27 @@ public class ProductoService {
     return repository
         .findById(id)
         .orElseThrow(() -> new NoSuchElementException("Producto no encontrado"));
+  }
+
+  public long activos() {
+    return repository.countByActivoTrue();
+  }
+
+  public Page<Producto> buscar(String busqueda, Boolean activo, int pagina, int tamanio) {
+    String texto = busqueda == null ? "" : busqueda.strip().toLowerCase(Locale.ROOT);
+    String patron = "%" + texto.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+    return repository.findAll(
+        (root, query, cb) -> {
+          var filtros = new java.util.ArrayList<jakarta.persistence.criteria.Predicate>();
+          if (activo != null) filtros.add(cb.equal(root.get("activo"), activo));
+          if (!texto.isEmpty()) {
+            var campos = new java.util.ArrayList<jakarta.persistence.criteria.Predicate>();
+            for (String campo : List.of("sku", "categoria", "marca", "modelo", "especificacion"))
+              campos.add(cb.like(cb.lower(root.get(campo)), patron, '\\'));
+            filtros.add(cb.or(campos.toArray(jakarta.persistence.criteria.Predicate[]::new)));
+          }
+          return cb.and(filtros.toArray(jakarta.persistence.criteria.Predicate[]::new));
+        },
+        PageRequest.of(pagina, tamanio, Sort.by("id")));
   }
 }

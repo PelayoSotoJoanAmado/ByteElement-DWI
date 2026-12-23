@@ -55,6 +55,10 @@ class Apf2IntegrationTest {
         usuarios.crear(new CrearUsuarioRequest("test-" + rol.name(), PASSWORD, rol));
       } catch (ConflictoCatalogoException ignored) {
       }
+      // Fixture operativo: el primer acceso se prueba en CuentasIntegrationTest.
+      jdbc.update(
+          "update usuario set requiere_cambio_password=false where username=?",
+          "test-" + rol.name());
     }
     autenticar("test-ALMACEN", Rol.ALMACEN);
     String codigo = UUID.randomUUID().toString().substring(0, 8).toUpperCase();
@@ -94,6 +98,77 @@ class Apf2IntegrationTest {
   String token(Rol rol) {
     return (String)
         usuarios.login(new LoginRequest("test-" + rol.name(), PASSWORD)).get("accessToken");
+  }
+
+  @Test
+  void corteMasivoConservaSaldosCerosPoliticasYAutorYPermiteBuscarHistorial() throws Exception {
+    inventario.registrar(mov(TipoMovimiento.ENTRADA, 7, a));
+    autenticar("test-SUPERVISOR", Rol.SUPERVISOR);
+    var primero = reportes.crearCorte();
+    String lote = primero.getFirst().lote();
+    long pares = productos.countByActivoTrue() * almacenes.findAll().stream().filter(Almacen::isActivo).count();
+    assertEquals(pares, primero.size());
+    var saldo = primero.stream().filter(c -> c.productoId().equals(p.getId()) && c.almacenId().equals(a.getId())).findFirst().orElseThrow();
+    assertEquals(7, saldo.cantidad());
+    assertEquals(1L, saldo.minimo());
+    assertEquals(10L, saldo.maximo());
+    assertEquals(0, primero.stream().filter(c -> c.productoId().equals(p.getId()) && c.almacenId().equals(b.getId())).findFirst().orElseThrow().cantidad());
+    assertEquals(1L, jdbc.queryForObject("select count(distinct usuario_id) from corte_stock where lote=?", Long.class, lote));
+    assertEquals(primero, reportes.obtenerCorte(lote));
+    var segundo = reportes.crearCorte();
+    assertNotEquals(lote, segundo.getFirst().lote());
+    mvc.perform(get("/api/v1/cortes-stock").param("lote", lote.substring(0, 18)).param("tamanio", "1")
+        .header("Authorization", "Bearer " + token(Rol.SUPERVISOR)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.totalElements").value(1))
+        .andExpect(jsonPath("$.content[0].lote").value(lote))
+        .andExpect(jsonPath("$.content[0].autor").value("test-SUPERVISOR"))
+        .andExpect(jsonPath("$.content[0].registros").value(pares));
+    mvc.perform(get("/api/v1/cortes-stock").param("tamanio", "1")
+        .header("Authorization", "Bearer " + token(Rol.ADMINISTRADOR)))
+        .andExpect(status().isOk()).andExpect(jsonPath("$.content.length()").value(1));
+    mvc.perform(get("/api/v1/cortes-stock").header("Authorization", "Bearer " + token(Rol.ALMACEN)))
+        .andExpect(status().isForbidden());
+    mvc.perform(get("/api/v1/cortes-stock").param("pagina", "-1")
+        .header("Authorization", "Bearer " + token(Rol.SUPERVISOR)))
+        .andExpect(status().isBadRequest());
+    mvc.perform(get("/api/v1/cortes-stock").param("lote", "sin-coincidencias")
+        .header("Authorization", "Bearer " + token(Rol.SUPERVISOR)))
+        .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(0));
+  }
+
+  @Test
+  void cortePaginadoEntregaSoloLaPaginaSolicitadaYGeneracionDevuelveResumen() throws Exception {
+    autenticar("test-SUPERVISOR", Rol.SUPERVISOR);
+    var resumen = reportes.crearCorteResumen();
+    var primero = reportes.obtenerCortePaginado(resumen.lote(), 0, 1);
+    var segundo = reportes.obtenerCortePaginado(resumen.lote(), 1, 1);
+    assertEquals(1, primero.getNumberOfElements());
+    assertEquals(resumen.registros(), primero.getTotalElements());
+    assertNotEquals(primero.getContent().getFirst().id(), segundo.getContent().getFirst().id());
+    assertTrue(primero.getContent().getFirst().id() < segundo.getContent().getFirst().id());
+    mvc.perform(get("/api/v1/cortes-stock/" + resumen.lote() + "/pagina")
+        .param("pagina", "1").param("tamanio", "1")
+        .header("Authorization", "Bearer " + token(Rol.SUPERVISOR)))
+        .andExpect(status().isOk()).andExpect(jsonPath("$.number").value(1))
+        .andExpect(jsonPath("$.content.length()").value(1))
+        .andExpect(jsonPath("$.content[0].id").value(segundo.getContent().getFirst().id()));
+    mvc.perform(get("/api/v1/cortes-stock/" + resumen.lote() + "/pagina")
+        .param("tamanio", "101").header("Authorization", "Bearer " + token(Rol.SUPERVISOR)))
+        .andExpect(status().isBadRequest());
+    mvc.perform(get("/api/v1/cortes-stock/inexistente/pagina")
+        .header("Authorization", "Bearer " + token(Rol.ADMINISTRADOR)))
+        .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(0));
+    mvc.perform(post("/api/v1/cortes-stock/generar")
+        .header("Authorization", "Bearer " + token(Rol.SUPERVISOR)))
+        .andExpect(status().isOk()).andExpect(jsonPath("$.registros").value(resumen.registros()))
+        .andExpect(jsonPath("$.lote").isString()).andExpect(jsonPath("$.content").doesNotExist());
+    mvc.perform(post("/api/v1/cortes-stock/generar")
+        .header("Authorization", "Bearer " + token(Rol.ADMINISTRADOR)))
+        .andExpect(status().isForbidden());
+    mvc.perform(get("/api/v1/cortes-stock/" + resumen.lote() + "/pagina")
+        .header("Authorization", "Bearer " + token(Rol.ALMACEN)))
+        .andExpect(status().isForbidden());
   }
 
   @Test
@@ -306,7 +381,7 @@ class Apf2IntegrationTest {
     assertEquals(0, vacio.denominador());
     assertThrows(
         IllegalArgumentException.class,
-        () -> reportes.indicador("I06", desde, Instant.now().plusSeconds(1), null, null));
+        () -> reportes.indicador("I99", desde, Instant.now().plusSeconds(1), null, null));
   }
 
   @Test

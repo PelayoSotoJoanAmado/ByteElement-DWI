@@ -18,8 +18,21 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.web.SecurityFilterChain;
 
+@org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity
 @Configuration
 public class SeguridadConfig {
+  @Bean
+  org.springframework.web.cors.CorsConfigurationSource corsConfigurationSource(
+      @Value("${stockguard.cors.origenes:http://localhost:4200}") String origenes) {
+    var c = new org.springframework.web.cors.CorsConfiguration();
+    c.setAllowedOrigins(java.util.Arrays.stream(origenes.split(",")).map(String::trim).toList());
+    c.setAllowedMethods(java.util.List.of("GET", "POST", "PUT", "PATCH", "OPTIONS"));
+    c.setAllowedHeaders(java.util.List.of("Authorization", "Content-Type"));
+    var source = new org.springframework.web.cors.UrlBasedCorsConfigurationSource();
+    source.registerCorsConfiguration("/api/**", c);
+    return source;
+  }
+
   @Bean
   PasswordEncoder passwordEncoder() {
     return new BCryptPasswordEncoder();
@@ -49,24 +62,64 @@ public class SeguridadConfig {
           users
               .findByUsername(jwt.getSubject())
               .orElseThrow(() -> new BadJwtException("Usuario inválido"));
-      if (!u.isActivo() || !u.getRol().name().equals(jwt.getClaimAsString("rol")))
+      Object uid = jwt.getClaim("uid"), version = jwt.getClaim("ver");
+      if (!u.isActivo()
+          || !u.getRol().name().equals(jwt.getClaimAsString("rol"))
+          || !(uid instanceof Number)
+          || !(version instanceof Number)
+          || ((Number) uid).longValue() != u.getId()
+          || ((Number) version).longValue() != u.getVersionSesion())
         throw new BadJwtException("Usuario o permisos inválidos");
       return jwt;
     };
   }
 
   @Bean
-  SecurityFilterChain seguridad(HttpSecurity http) throws Exception {
+  SecurityFilterChain seguridad(HttpSecurity http, UsuarioRepository usuarios) throws Exception {
     var authorities = new JwtGrantedAuthoritiesConverter();
     authorities.setAuthoritiesClaimName("rol");
     authorities.setAuthorityPrefix("ROLE_");
     var converter = new JwtAuthenticationConverter();
     converter.setJwtGrantedAuthoritiesConverter(authorities);
-    return http.csrf(c -> c.disable())
+    return http.addFilterAfter(
+            new CambioPasswordObligatorioFilter(usuarios),
+            org.springframework.security.oauth2.server.resource.web.authentication
+                .BearerTokenAuthenticationFilter.class)
+        .cors(org.springframework.security.config.Customizer.withDefaults())
+        .csrf(c -> c.disable())
         .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         .authorizeHttpRequests(
             a ->
-                a.requestMatchers(HttpMethod.POST, "/api/v1/auth/login")
+                a.requestMatchers(HttpMethod.GET, "/api/v1/auth/me")
+                    .authenticated()
+                    .requestMatchers(HttpMethod.POST, "/api/v1/auth/cambiar-password")
+                    .authenticated()
+                    .requestMatchers(HttpMethod.GET, "/api/v1/evidencias")
+                    .hasRole("ADMINISTRADOR")
+                    .requestMatchers(HttpMethod.GET, "/api/v1/salud")
+                    .hasAnyRole("SUPERVISOR", "ADMINISTRADOR")
+                    .requestMatchers(
+                        HttpMethod.POST,
+                        "/api/v1/solicitudes-compra",
+                        "/api/v1/solicitudes-compra/*/emitir-orden")
+                    .hasRole("COMPRAS")
+                    .requestMatchers(
+                        HttpMethod.POST,
+                        "/api/v1/solicitudes-compra/*/aprobar",
+                        "/api/v1/solicitudes-compra/*/rechazar",
+                        "/api/v1/solicitudes-compra/*/confirmar-duplicidad",
+                        "/api/v1/ordenes-compra/*/cancelar")
+                    .hasRole("SUPERVISOR")
+                    .requestMatchers(HttpMethod.POST, "/api/v1/ordenes-compra/*/recepciones")
+                    .hasRole("ALMACEN")
+                    .requestMatchers(
+                        HttpMethod.GET,
+                        "/api/v1/solicitudes-compra/**",
+                        "/api/v1/ordenes-compra/**",
+                        "/api/v1/reposicion",
+                        "/api/v1/reposicion/**")
+                    .hasAnyRole("COMPRAS", "ALMACEN", "SUPERVISOR", "ADMINISTRADOR")
+                    .requestMatchers(HttpMethod.POST, "/api/v1/auth/login")
                     .permitAll()
                     .requestMatchers("/api/v1/usuarios/**")
                     .hasRole("ADMINISTRADOR")
@@ -89,12 +142,16 @@ public class SeguridadConfig {
                         "/api/v1/conteos")
                     .hasRole("ALMACEN")
                     .requestMatchers(
-                        HttpMethod.POST, "/api/v1/conteos/*/confirmar", "/api/v1/cortes-stock")
+                        HttpMethod.POST, "/api/v1/conteos/*/confirmar", "/api/v1/cortes-stock", "/api/v1/cortes-stock/generar")
                     .hasRole("SUPERVISOR")
                     .requestMatchers(
-                        HttpMethod.GET, "/api/v1/indicadores", "/api/v1/cortes-stock/**")
+                        HttpMethod.GET,
+                        "/api/v1/indicadores",
+                        "/api/v1/dashboard",
+                        "/api/v1/cortes-stock",
+                        "/api/v1/cortes-stock/**")
                     .hasAnyRole("SUPERVISOR", "ADMINISTRADOR")
-                    .requestMatchers(HttpMethod.GET, "/api/v1/conteos/**")
+                    .requestMatchers(HttpMethod.GET, "/api/v1/conteos", "/api/v1/conteos/**")
                     .hasAnyRole("ALMACEN", "SUPERVISOR")
                     .requestMatchers(
                         HttpMethod.GET,

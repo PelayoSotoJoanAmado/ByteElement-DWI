@@ -1,0 +1,172 @@
+{
+  "fecha": "2026-11-30",
+  "destino": "pj9nzwme.us-east.database.insforge.app",
+  "datos": "Backup 20261126_020422.sql.gz restaurado, 10002 productos",
+  "alcance": "Metodos de servicio sobre PostgreSQL remoto; no mide navegador ni HTTP. Solo lectura; sin cambios de datos. Latencias sujetas a red/carga.",
+  "antes": {
+    "catalogo-legado-10000": {
+      "filas": 10000,
+      "ms": 1285.0,
+      "consultas_sql": 1
+    },
+    "catalogo-pagina-20": {
+      "filas": 20,
+      "ms": 322.6,
+      "consultas_sql": 2
+    },
+    "catalogo-busqueda": {
+      "filas": 1,
+      "ms": 189.8,
+      "consultas_sql": 1
+    },
+    "reposicion-20": {
+      "filas": 20,
+      "ms": 630.6,
+      "consultas_sql": 5
+    },
+    "rotacion-20": {
+      "filas": 20,
+      "ms": 4993.8,
+      "consultas_sql": 42
+    },
+    "stock-critico-20": {
+      "filas": 20,
+      "ms": 3493.7,
+      "consultas_sql": 2
+    }
+  },
+  "compras_antes": {
+    "catalogo-legado-10000": {
+      "filas": 10000,
+      "ms": 6638.0,
+      "consultas_sql": 1
+    },
+    "catalogo-pagina-20": {
+      "filas": 20,
+      "ms": 294.7,
+      "consultas_sql": 2
+    },
+    "catalogo-busqueda": {
+      "filas": 1,
+      "ms": 188.0,
+      "consultas_sql": 1
+    },
+    "reposicion-20": {
+      "filas": 20,
+      "ms": 663.6,
+      "consultas_sql": 5
+    },
+    "rotacion-20": {
+      "filas": 20,
+      "ms": 710.1,
+      "consultas_sql": 4
+    },
+    "stock-critico-20": {
+      "filas": 20,
+      "ms": 1101.3,
+      "consultas_sql": 3
+    },
+    "solicitudes-20": {
+      "filas": 20,
+      "ms": 2643.9,
+      "consultas_sql": 22
+    },
+    "ordenes-20": {
+      "filas": 20,
+      "ms": 278.3,
+      "consultas_sql": 2
+    },
+    "conteos-I07-filtrado": {
+      "filas": 1,
+      "ms": 137.7,
+      "consultas_sql": 1
+    },
+    "quiebre-I05-filtrado": {
+      "filas": 1,
+      "ms": 966.0,
+      "consultas_sql": 4
+    },
+    "resumen-productos": {
+      "filas": 1,
+      "ms": 134.4,
+      "consultas_sql": 1
+    },
+    "resumen-alertas": {
+      "filas": 1,
+      "ms": 180.9,
+      "consultas_sql": 1
+    }
+  },
+  "despues": {
+    "catalogo-legado-10000": {
+      "filas": 10000,
+      "ms": 8380.4,
+      "consultas_sql": 1
+    },
+    "catalogo-pagina-20": {
+      "filas": 20,
+      "ms": 290.1,
+      "consultas_sql": 2
+    },
+    "catalogo-busqueda": {
+      "filas": 1,
+      "ms": 191.0,
+      "consultas_sql": 1
+    },
+    "reposicion-20": {
+      "filas": 20,
+      "ms": 643.8,
+      "consultas_sql": 5
+    },
+    "rotacion-20": {
+      "filas": 20,
+      "ms": 714.4,
+      "consultas_sql": 4
+    },
+    "stock-critico-20": {
+      "filas": 20,
+      "ms": 626.2,
+      "consultas_sql": 3
+    },
+    "solicitudes-20": {
+      "filas": 20,
+      "ms": 497.1,
+      "consultas_sql": 3
+    },
+    "ordenes-20": {
+      "filas": 20,
+      "ms": 281.4,
+      "consultas_sql": 2
+    },
+    "conteos-I07-filtrado": {
+      "filas": 1,
+      "ms": 133.4,
+      "consultas_sql": 1
+    },
+    "quiebre-I05-filtrado": {
+      "filas": 1,
+      "ms": 512.9,
+      "consultas_sql": 4
+    },
+    "resumen-productos": {
+      "filas": 1,
+      "ms": 134.1,
+      "consultas_sql": 1
+    },
+    "resumen-alertas": {
+      "filas": 1,
+      "ms": 185.2,
+      "consultas_sql": 1
+    }
+  },
+  "pruebas": {
+    "backend_h2_ejecutadas": 99,
+    "backend_h2_fallos": 0,
+    "backend_benchmark_opt_in": 1,
+    "angular": 106,
+    "angular_archivos": 14,
+    "build_angular": "correcto",
+    "ejecutor_reproducible": "backend/docs/APF3/medir_consultas.py reproducible: exit 0",
+    "arranque_final": "Spring Boot, Flyway e Hibernate contra PostgreSQL nuevo: correcto; endpoints nuevos sin sesion: 401"
+  }
+}

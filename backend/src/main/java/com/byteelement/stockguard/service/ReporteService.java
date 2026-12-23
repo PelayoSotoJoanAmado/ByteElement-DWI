@@ -22,6 +22,9 @@ public class ReporteService {
   private final CorteStockRepository cortes;
   private final ConteoRepository conteos;
   private final ActorActual actor;
+  private final jakarta.persistence.EntityManager em;
+  private final SolicitudCompraRepository solicitudes;
+  private final OrdenCompraRepository ordenes;
 
   public ReporteService(
       ProductoRepository p,
@@ -31,7 +34,10 @@ public class ReporteService {
       PoliticaStockRepository ps,
       CorteStockRepository c,
       ConteoRepository co,
-      ActorActual actor) {
+      ActorActual actor,
+      SolicitudCompraRepository solicitudes,
+      OrdenCompraRepository ordenes,
+      jakarta.persistence.EntityManager em) {
     productos = p;
     almacenes = a;
     existencias = e;
@@ -40,33 +46,63 @@ public class ReporteService {
     cortes = c;
     conteos = co;
     this.actor = actor;
+    this.em = em;
+    this.solicitudes = solicitudes;
+    this.ordenes = ordenes;
   }
 
   // Fotografiar catálogo activo, todos sus almacenes activos (también saldos cero) y límites
   // actuales.
   @Transactional
   public List<CorteStockResponse> crearCorte() {
-    var ps = productos.bloquearTodos().stream().filter(Producto::isActivo).toList();
-    var as = almacenes.bloquearTodos().stream().filter(Almacen::isActivo).toList();
-    var resultado = new ArrayList<CorteStock>();
+    return obtenerCorte(insertarCorte().lote());
+  }
+
+  @Transactional
+  public LoteCorteStockResponse crearCorteResumen() {
+    return insertarCorte();
+  }
+
+  private LoteCorteStockResponse insertarCorte() {
+    // Mantener el mismo orden de bloqueo que las operaciones de inventario.
+    var ps = productos.bloquearTodos();
+    var as = almacenes.bloquearTodos();
+    if (ps.stream().noneMatch(Producto::isActivo) || as.stream().noneMatch(Almacen::isActivo))
+      throw new IllegalArgumentException("Se necesita al menos un producto y un almacén activos para generar un corte.");
     String lote = UUID.randomUUID().toString();
     Instant fecha = Instant.now().truncatedTo(java.time.temporal.ChronoUnit.MICROS);
     Usuario usuario = actor.usuario();
-    for (var p : ps)
-      for (var a : as) {
-        long saldo =
-            existencias
-                .findByProductoIdAndAlmacenId(p.getId(), a.getId())
-                .map(Existencia::getCantidad)
-                .orElse(0L);
-        var politica = politicas.findByProductoIdAndAlmacenId(p.getId(), a.getId()).orElse(null);
-        resultado.add(new CorteStock(lote, fecha, usuario, p, a, saldo, politica));
-      }
-    return cortes.saveAllAndFlush(resultado).stream().map(CorteStockResponse::desde).toList();
+    // Una sola inserción evita un viaje a la BD por cada par producto/almacén.
+    em.flush();
+    int registros = em.createNativeQuery("""
+        insert into corte_stock
+          (lote, fecha, autor, usuario_id, producto_id, almacen_id, sku, critico, cantidad, minimo, maximo)
+        select :lote, :fecha, :autor, :usuarioId, p.id, a.id, p.sku, p.critico,
+          coalesce(e.cantidad, 0), pol.minimo, pol.maximo
+        from producto p cross join almacen a
+        left join existencia e on e.producto_id = p.id and e.almacen_id = a.id
+        left join politica_stock pol on pol.producto_id = p.id and pol.almacen_id = a.id
+        where p.activo = true and a.activo = true
+        order by p.id, a.id
+        """)
+        .setParameter("lote", lote)
+        .setParameter("fecha", fecha)
+        .setParameter("autor", usuario.getUsername())
+        .setParameter("usuarioId", usuario.getId())
+        .executeUpdate();
+    return new LoteCorteStockResponse(lote, fecha, usuario.getUsername(), registros);
+  }
+
+  public Page<LoteCorteStockResponse> listarLotes(String lote, int pagina, int tamanio) {
+    return cortes.listarLotes(lote.toLowerCase(Locale.ROOT), PageRequest.of(pagina, tamanio));
   }
 
   public List<CorteStockResponse> obtenerCorte(String lote) {
     return cortes.lote(lote).stream().map(CorteStockResponse::desde).toList();
+  }
+
+  public Page<CorteStockResponse> obtenerCortePaginado(String lote, int pagina, int tamanio) {
+    return cortes.paginaLote(lote, PageRequest.of(pagina, tamanio)).map(CorteStockResponse::desde);
   }
 
   private List<CorteStock> ultimoCorte(Instant hasta) {
@@ -89,41 +125,102 @@ public class ReporteService {
     String skuNormal = sku == null ? null : sku.trim().toUpperCase(Locale.ROOT);
     long n = 0, d = 0;
     String nombre, lote = null;
-    if (codigo.equals("I07")) {
-      var lista =
-          conteos.periodo(desde, hasta).stream()
-              .filter(
-                  c ->
-                      (skuNormal == null || c.getProducto().getSku().equals(skuNormal))
-                          && (almacenId == null || c.getAlmacen().getId().equals(almacenId)))
-              .toList();
-      // Cada registro es una observación producto/almacén/fecha de corte, no el saldo actual.
-      d = lista.size();
-      n = lista.stream().filter(c -> c.getSaldoCorte() == c.getCantidadFisica()).count();
+    if (codigo.equals("I06") || codigo.equals("I09")) {
+      Object[] fila =
+          (codigo.equals("I06")
+                  ? ordenes.urgencias(desde, hasta, skuNormal, almacenId)
+                  : solicitudes.duplicidades(desde, hasta, skuNormal, almacenId))
+              .getFirst();
+      d = ((Number) fila[0]).longValue();
+      n = ((Number) fila[1]).longValue();
+      nombre = codigo.equals("I06") ? "Compras urgentes" : "Solicitudes duplicadas confirmadas";
+    } else if (codigo.equals("I08")) {
+      var tiempos = solicitudes.tiempos(desde, hasta, skuNormal, almacenId);
+      BigDecimal segundos = BigDecimal.ZERO;
+      for (var t : tiempos) {
+        var duracion = java.time.Duration.between((Instant) t[0], (Instant) t[1]);
+        if (duracion.isNegative())
+          throw new IllegalArgumentException("Fechas de aprobacion inconsistentes");
+        segundos =
+            segundos.add(
+                BigDecimal.valueOf(duracion.getSeconds())
+                    .add(BigDecimal.valueOf(duracion.getNano(), 9)));
+      }
+      d = tiempos.size();
+      var valor =
+          d == 0
+              ? null
+              : segundos.divide(
+                  BigDecimal.valueOf(d).multiply(BigDecimal.valueOf(86400)),
+                  4,
+                  RoundingMode.HALF_UP);
+      return new IndicadorResponse(
+          codigo,
+          "Tiempo promedio de aprobacion",
+          "dias",
+          segundos.longValue(),
+          d,
+          valor,
+          d == 0,
+          desde,
+          hasta,
+          null);
+    } else if (codigo.equals("I07")) {
+      var fila =
+          em.createQuery(
+                  "select count(c),coalesce(sum(case when c.saldoCorte=c.cantidadFisica then 1 else"
+                      + " 0 end),0) from Conteo c where c.fechaCorte>=:desde and"
+                      + " c.fechaCorte<:hasta and (:sku is null or c.producto.sku=:sku) and (:a is"
+                      + " null or c.almacen.id=:a)",
+                  Object[].class)
+              .setParameter("desde", desde)
+              .setParameter("hasta", hasta)
+              .setParameter("sku", skuNormal)
+              .setParameter("a", almacenId)
+              .getSingleResult();
+      d = ((Number) fila[0]).longValue();
+      n = ((Number) fila[1]).longValue();
       nombre = "Coincidencia de inventario";
     } else if (codigo.equals("I05") || codigo.equals("I10")) {
-      var cierre = ultimoCorte(hasta);
-      // Sin corte dentro del período no inferimos la población histórica del catálogo.
-      if (!cierre.isEmpty() && cierre.getFirst().getFecha().isBefore(desde)) cierre = List.of();
-      var observados =
-          cierre.stream()
-              .filter(
-                  c ->
-                      c.isCritico()
-                          && (skuNormal == null || c.getSku().equals(skuNormal))
-                          && (almacenId == null || c.getAlmacenId().equals(almacenId)))
-              .toList();
+      var meta = cortes.ultimo(hasta, PageRequest.of(0, 1));
+      boolean corteValido = !meta.isEmpty() && !meta.getFirst().getFecha().isBefore(desde);
+      if (corteValido) lote = meta.getFirst().getLote();
+      List<CorteStock> observados =
+          corteValido
+              ? em.createQuery(
+                      "select c from CorteStock c where c.lote=:lote and c.critico=true and (:sku"
+                          + " is null or c.sku=:sku) and (:a is null or c.almacen.id=:a)",
+                      CorteStock.class)
+                  .setParameter("lote", lote)
+                  .setParameter("sku", skuNormal)
+                  .setParameter("a", almacenId)
+                  .getResultList()
+              : List.of();
       d = observados.stream().map(CorteStock::getProductoId).distinct().count();
-      if (!cierre.isEmpty()) lote = cierre.getFirst().getLote();
       Set<Long> afectados = new HashSet<>();
       if (codigo.equals("I05")) {
         Set<String> pares = new HashSet<>();
+        Map<String, Long> iniciales = new HashMap<>();
+        Set<Long> productosObservados = new HashSet<>(), almacenesObservados = new HashSet<>();
+        for (var c : observados) {
+          productosObservados.add(c.getProductoId());
+          almacenesObservados.add(c.getAlmacenId());
+        }
+        if (!observados.isEmpty())
+          for (var m : movimientos.aperturas(productosObservados, almacenesObservados, desde))
+            iniciales.put(
+                par(((Number) m[0]).longValue(), ((Number) m[1]).longValue()),
+                ((Number) m[2]).longValue());
         for (var c : observados) {
           pares.add(par(c.getProductoId(), c.getAlmacenId()));
-          if (saldoAntes(c.getProductoId(), c.getAlmacenId(), desde) == 0)
+          if (iniciales.getOrDefault(par(c.getProductoId(), c.getAlmacenId()), 0L) == 0)
             afectados.add(c.getProductoId());
         }
-        for (var m : movimientos.periodo(desde, hasta)) {
+        for (var m :
+            observados.isEmpty()
+                ? List.<MovimientoPersistido>of()
+                : movimientos.periodoPares(
+                    productosObservados, almacenesObservados, desde, hasta)) {
           if (m.getSaldoResultante() == 0
               && pares.contains(par(m.getProducto().getId(), m.getAlmacen().getId())))
             afectados.add(m.getProducto().getId());
@@ -153,14 +250,30 @@ public class ReporteService {
   public Page<Map<String, Object>> stockCritico(
       String sku, Long almacenId, Instant desde, Instant hasta, int pagina, int tamanio) {
     Periodo.validar(desde, hasta);
+    var page = PageRequest.of(pagina, tamanio);
+    var ultimo = cortes.ultimo(hasta, PageRequest.of(0, 1));
+    if (ultimo.isEmpty() || ultimo.getFirst().getFecha().isBefore(desde)) return Page.empty(page);
+    String filtro =
+        " from CorteStock c where c.lote=:lote and c.critico=true and (:sku is null or c.sku=:sku)"
+            + " and (:a is null or c.almacen.id=:a)";
+    String normal = sku == null ? null : sku.trim().toUpperCase(Locale.ROOT);
+    String lote = ultimo.getFirst().getLote();
+    long total =
+        em.createQuery("select count(c)" + filtro, Long.class)
+            .setParameter("lote", lote)
+            .setParameter("sku", normal)
+            .setParameter("a", almacenId)
+            .getSingleResult();
     var lista =
-        ultimoCorte(hasta).stream()
-            .filter(
-                c ->
-                    c.isCritico()
-                        && !c.getFecha().isBefore(desde)
-                        && (sku == null || c.getSku().equals(sku.trim().toUpperCase(Locale.ROOT)))
-                        && (almacenId == null || c.getAlmacenId().equals(almacenId)))
+        em
+            .createQuery("select c" + filtro + " order by c.id", CorteStock.class)
+            .setParameter("lote", lote)
+            .setParameter("sku", normal)
+            .setParameter("a", almacenId)
+            .setFirstResult(Math.toIntExact(page.getOffset()))
+            .setMaxResults(tamanio)
+            .getResultList()
+            .stream()
             .map(
                 c -> {
                   Map<String, Object> r = new LinkedHashMap<>();
@@ -184,50 +297,75 @@ public class ReporteService {
                   return r;
                 })
             .toList();
-    return paginar(lista, pagina, tamanio);
+    return new PageImpl<>(lista, page, total);
   }
 
   public Page<Map<String, Object>> rotacion(
       String sku, Long almacenId, Instant desde, Instant hasta, int pagina, int tamanio) {
     Periodo.validar(desde, hasta);
-    // Consumo comercial: SALIDA; transferencias y ajustes no representan ventas.
+    String filtro =
+        " from MovimientoPersistido m where m.fecha<:hasta and (:sku is null or"
+            + " m.producto.sku=:sku) and (:a is null or m.almacen.id=:a)";
+    String normal = sku == null ? null : sku.trim().toUpperCase(Locale.ROOT);
+    var page = PageRequest.of(pagina, tamanio);
+    long total =
+        em.createQuery(
+                "select count(distinct concat(cast(m.producto.id as string),':',cast(m.almacen.id"
+                    + " as string)))"
+                    + filtro,
+                Long.class)
+            .setParameter("hasta", hasta)
+            .setParameter("sku", normal)
+            .setParameter("a", almacenId)
+            .getSingleResult();
     var pares =
-        movimientos
-            .buscar(
-                null,
-                sku == null ? null : sku.trim().toUpperCase(Locale.ROOT),
-                almacenId,
-                Instant.parse("1970-01-01T00:00:00Z"),
-                hasta,
-                Pageable.unpaged())
-            .getContent();
-    Map<String, MovimientoPersistido> claves = new TreeMap<>();
-    for (var m : pares) claves.put(par(m.getProducto().getId(), m.getAlmacen().getId()), m);
+        em.createQuery(
+                "select m.producto.id,m.almacen.id,m.producto.sku"
+                    + filtro
+                    + " group by m.producto.id,m.almacen.id,m.producto.sku order by"
+                    + " m.producto.id,m.almacen.id",
+                Object[].class)
+            .setParameter("hasta", hasta)
+            .setParameter("sku", normal)
+            .setParameter("a", almacenId)
+            .setFirstResult(Math.toIntExact(page.getOffset()))
+            .setMaxResults(tamanio)
+            .getResultList();
+    if (pares.isEmpty()) return new PageImpl<>(List.of(), page, total);
+    Set<Long> productosPagina = new HashSet<>(), almacenesPagina = new HashSet<>();
+    for (var par : pares) {
+      productosPagina.add(((Number) par[0]).longValue());
+      almacenesPagina.add(((Number) par[1]).longValue());
+    }
+    Map<String, Long> iniciales = new HashMap<>();
+    for (var fila : movimientos.aperturas(productosPagina, almacenesPagina, desde))
+      iniciales.put(
+          par(((Number) fila[0]).longValue(), ((Number) fila[1]).longValue()),
+          ((Number) fila[2]).longValue());
+    Map<String, List<MovimientoPersistido>> historiales = new HashMap<>();
+    for (var m : movimientos.periodoPares(productosPagina, almacenesPagina, desde, hasta))
+      historiales
+          .computeIfAbsent(
+              par(m.getProducto().getId(), m.getAlmacen().getId()), k -> new ArrayList<>())
+          .add(m);
     List<Map<String, Object>> lista = new ArrayList<>();
-    for (var m : claves.values()) {
-      long p = m.getProducto().getId(), a = m.getAlmacen().getId();
-      var historial =
-          pares.stream()
-              .filter(x -> x.getProducto().getId() == p && x.getAlmacen().getId() == a)
-              .filter(x -> !x.getFecha().isBefore(desde))
-              .sorted(
-                  Comparator.comparing(MovimientoPersistido::getFecha)
-                      .thenComparing(MovimientoPersistido::getId))
-              .toList();
-      long saldo = saldoAntes(p, a, desde), consumo = 0;
+    for (var par : pares) {
+      long p = ((Number) par[0]).longValue(), a = ((Number) par[1]).longValue();
+      var historial = historiales.getOrDefault(par(p, a), List.of());
+      long saldo = iniciales.getOrDefault(par(p, a), 0L), consumo = 0;
       Instant inicio = desde;
       double area = 0;
       for (var x : historial) {
-        area += saldo * (segundos(inicio, x.getFecha()));
+        area += saldo * segundos(inicio, x.getFecha());
         inicio = x.getFecha();
         saldo = x.getSaldoResultante();
         if (x.getTipo() == TipoMovimiento.SALIDA) consumo = Math.addExact(consumo, x.getCantidad());
       }
-      area += saldo * (segundos(inicio, hasta));
-      double promedio = area / (segundos(desde, hasta));
+      area += saldo * segundos(inicio, hasta);
+      double promedio = area / segundos(desde, hasta);
       Map<String, Object> r = new LinkedHashMap<>();
       r.put("productoId", p);
-      r.put("sku", m.getProducto().getSku());
+      r.put("sku", par[2]);
       r.put("almacenId", a);
       r.put("consumo", consumo);
       r.put("stockPromedio", BigDecimal.valueOf(promedio).setScale(4, RoundingMode.HALF_UP));
@@ -240,7 +378,7 @@ public class ReporteService {
       r.put("hasta", hasta);
       lista.add(r);
     }
-    return paginar(lista, pagina, tamanio);
+    return new PageImpl<>(lista, page, total);
   }
 
   private static double segundos(Instant a, Instant b) {
